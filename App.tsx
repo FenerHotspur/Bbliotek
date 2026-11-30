@@ -17,13 +17,15 @@ import { LanguageSelector } from './components/LanguageSelector';
 import { SettingsPanel } from './components/SettingsPanel';
 import Marginalia from './components/Marginalia';
 import ScavengerHunt from './components/ScavengerHunt';
+const EbookReader = React.lazy(() => import('./components/EbookReader'));
+import { hasApiKey, NEED_KEY_EVENT } from './services/aiClient';
 import { GlobalErrorBoundary } from './components/GlobalErrorBoundary';
 import { translations } from './translations';
 import { generateSticker, getBookDetails } from './services/geminiService';
 import { authService } from './services/authService';
 import { playSound } from './utils/soundEffects';
 import { getThemeForBook, THEMES } from './utils/themeHelper';
-import { Map, BookOpen, Library, LayoutDashboard, Trophy, Flame, User, Newspaper, Feather, Clapperboard, ChevronRight, Sparkles, X, Settings, Box, ScanLine, PenTool, WifiOff, MessageSquare } from 'lucide-react';
+import { Map, BookOpen, Library, LayoutDashboard, Trophy, Flame, User, Newspaper, Feather, Clapperboard, ChevronRight, Sparkles, X, Settings, Box, ScanLine, PenTool, WifiOff, MessageSquare, Menu, BookMarked, KeyRound } from 'lucide-react';
 
 function App() {
   const [isLoadingUser, setIsLoadingUser] = useState(true);
@@ -55,6 +57,7 @@ function App() {
 
   const navItems = [
     { view: AppView.DASHBOARD, label: t.nav?.dashboard, icon: LayoutDashboard },
+    { view: AppView.READER, label: ({ en: 'Reader', tr: 'Okuyucu', da: 'Læser' } as any)[safeLanguage], icon: BookMarked },
     { view: AppView.QUIZ, label: t.nav?.challenge, icon: Trophy },
     { view: AppView.SHELF, label: t.nav?.shelf, icon: Box },
     { view: AppView.MAP, label: t.nav?.atlas, icon: Map },
@@ -91,6 +94,14 @@ function App() {
       }
     };
     initApp();
+    let promptedSettings = false;
+    const onNeedKey = () => {
+      if (!promptedSettings) { promptedSettings = true; setIsSettingsOpen(true); }
+      const msg = ({ en: 'Add your Gemini key in Settings to use AI features.', tr: 'Yapay zekâ özellikleri için Ayarlar\'dan Gemini anahtarını ekle.', da: 'Tilføj din Gemini-nøgle i Indstillinger for at bruge AI-funktioner.' } as any)[localStorage.getItem('biblioquest_language') || 'en'];
+      setNotification({ message: msg, type: 'info' });
+      setTimeout(() => setNotification(null), 6000);
+    };
+    window.addEventListener(NEED_KEY_EVENT, onNeedKey);
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
     window.addEventListener('online', handleOnline);
@@ -98,6 +109,7 @@ function App() {
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener(NEED_KEY_EVENT, onNeedKey);
     };
   }, []);
 
@@ -168,6 +180,12 @@ function App() {
     if (details) setUser(prev => prev ? ({ ...prev, currentBookDetails: details }) : null);
   };
 
+  const handleBookOpened = (title: string, _author: string) => {
+    setUser(prev => prev ? ({ ...prev, booksRead: Array.from(new Set([...(prev.booksRead || []), title])) }) : null);
+    setContextBook(title);
+    handleTitleSelect(title);
+  };
+
   const handleQuizComplete = async (data: { xp: number, bookTitle: string, difficulty: QuizDifficulty, score: number, totalQuestions: number }) => {
     if (!user) return;
     const { xp, bookTitle, difficulty, score, totalQuestions } = data;
@@ -222,7 +240,7 @@ function App() {
             <aside className={`hidden md:flex flex-col w-72 ${currentTheme.surface} border-r ${currentTheme.border} h-full z-20 shadow-sm`}>
               <div className="p-8 flex items-center gap-3 cursor-pointer" onClick={() => navigateTo(AppView.DASHBOARD)}>
                 <BookOpen className="text-indigo-600" size={32} />
-                <h1 className="text-2xl font-serif font-bold">Biblio<span className="text-indigo-600">{t.header?.suffix}</span></h1>
+                <h1 className="text-2xl font-serif font-bold">Bb<span className="text-indigo-600">liotek</span></h1>
               </div>
               <nav className="flex-1 px-4 space-y-2 overflow-y-auto">
                 {navItems.map(item => (
@@ -237,14 +255,53 @@ function App() {
                 </button>
               </div>
             </aside>
+            {/* Mobile top bar + drawer */}
+            <div className={`md:hidden fixed top-0 inset-x-0 z-40 h-14 flex items-center justify-between px-4 ${currentTheme.surface} border-b ${currentTheme.border}`} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+              <button onClick={() => setIsMobileMenuOpen(true)} className="p-2 -ml-2" aria-label="Menu"><Menu size={24} /></button>
+              <div className="flex items-center gap-2 font-serif font-bold text-lg" onClick={() => navigateTo(AppView.DASHBOARD)}>
+                <BookOpen className="text-indigo-600" size={22} /> Bb<span className="text-indigo-600 -ml-2">liotek</span>
+              </div>
+              <button onClick={() => setIsSettingsOpen(true)} className="p-2 -mr-2" aria-label="Settings"><Settings size={22} /></button>
+            </div>
+            {isMobileMenuOpen && (
+              <div className="md:hidden fixed inset-0 z-[150] flex">
+                <div className="absolute inset-0 bg-black/40" onClick={() => setIsMobileMenuOpen(false)} />
+                <div className={`relative w-72 max-w-[80%] h-full ${currentTheme.surface} shadow-2xl flex flex-col animate-fadeIn`} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+                  <div className="p-5 flex items-center justify-between border-b">
+                    <span className="font-serif font-bold text-xl">Bb<span className="text-indigo-600">liotek</span></span>
+                    <button onClick={() => setIsMobileMenuOpen(false)}><X size={22} /></button>
+                  </div>
+                  <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+                    {navItems.map(item => (
+                      <button key={item.view} onClick={() => navigateTo(item.view)} className={`w-full flex items-center gap-3 p-3 rounded-xl ${currentView === item.view ? 'bg-indigo-600 text-white' : 'text-gray-600 dark:text-gray-300'}`}>
+                        <item.icon size={20} /> <span className="font-bold text-sm">{item.label}</span>
+                      </button>
+                    ))}
+                  </nav>
+                </div>
+              </div>
+            )}
             <main className="flex-1 overflow-hidden relative">
-              <div className="h-full p-4 md:p-8">
+              <div className="h-full p-4 pt-[4.5rem] md:p-8">
                 {currentView === AppView.DASHBOARD && (
                   <div className="h-full overflow-y-auto space-y-8 animate-fadeIn">
                     <header>
                       <h2 className="text-4xl font-serif font-bold">Hello, {user.name}</h2>
                       <p className="text-gray-500">Lvl {user.level} • {user.xp} XP</p>
                     </header>
+                    {!hasApiKey() && (
+                      <button onClick={() => setIsSettingsOpen(true)} className="w-full flex items-center gap-3 p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-left">
+                        <KeyRound className="text-amber-600 shrink-0" />
+                        <span className="text-sm font-bold text-amber-800 dark:text-amber-200">{({ en: 'Add your free Gemini key in Settings to turn on quizzes, maps, characters and reviews.', tr: 'Sorular, haritalar, karakterler ve eleştiriler için Ayarlar\'dan ücretsiz Gemini anahtarını ekle.', da: 'Tilføj din gratis Gemini-nøgle i Indstillinger for at slå quiz, kort, personer og anmeldelser til.' } as any)[safeLanguage]}</span>
+                      </button>
+                    )}
+                    <div onClick={() => navigateTo(AppView.READER)} className="p-6 md:p-8 rounded-3xl text-white shadow-xl cursor-pointer hover:scale-[1.01] transition-transform bg-gradient-to-br from-slate-800 to-indigo-900 flex items-center gap-5">
+                      <BookMarked size={48} className="opacity-60 shrink-0" />
+                      <div>
+                        <h3 className="text-2xl font-bold">{({ en: 'Continue reading', tr: 'Okumaya devam et', da: 'Læs videre' } as any)[safeLanguage]}</h3>
+                        <p className="opacity-80 text-sm">{user.currentTitle ? user.currentTitle : ({ en: 'Open an EPUB, PDF or a free classic.', tr: 'Bir EPUB, PDF ya da ücretsiz bir klasik aç.', da: 'Åbn en EPUB, PDF eller en gratis klassiker.' } as any)[safeLanguage]}</p>
+                      </div>
+                    </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       <div onClick={() => navigateTo(AppView.QUIZ)} className="bg-indigo-600 p-8 rounded-3xl text-white shadow-xl cursor-pointer hover:scale-[1.02] transition-transform">
                         <Trophy size={48} className="mb-4 opacity-50" />
@@ -264,6 +321,7 @@ function App() {
                     </div>
                   </div>
                 )}
+                {currentView === AppView.READER && <React.Suspense fallback={<div className="h-full flex items-center justify-center"><Sparkles className="animate-spin" /></div>}><EbookReader language={safeLanguage} onBookOpened={handleBookOpened} onOpenFeature={(v, title) => navigateTo(v, title)} /></React.Suspense>}
                 {currentView === AppView.MAP && <BookWorldMap bookTitle={contextBook || user.currentTitle} language={safeLanguage} isDarkMode={isDarkMode} />}
                 {currentView === AppView.LIBRARY && <LibraryFinder language={safeLanguage} />}
                 {currentView === AppView.QUIZ && <Quiz onComplete={handleQuizComplete} language={safeLanguage} initialBookTitle={contextBook || undefined} />}

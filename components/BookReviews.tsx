@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { getBookReviews } from '../services/geminiService';
+import { getBookReviews, ReviewMode } from '../services/geminiService';
 import { ReviewResult, Language } from '../types';
 import { translations } from '../translations';
-import { Search, Star, ExternalLink, Quote, Newspaper, Book } from 'lucide-react';
+import { Search, Star, ExternalLink, Quote, Newspaper, Book, Archive, Sparkles } from 'lucide-react';
 
 interface Props {
   initialBookTitle: string;
@@ -14,14 +14,20 @@ const BookReviews: React.FC<Props> = ({ initialBookTitle, language }) => {
   const [searchedTitle, setSearchedTitle] = useState(initialBookTitle);
   const [result, setResult] = useState<ReviewResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<ReviewMode>('recent');
+  const mt = ({
+    en: { recent: 'Recent reviews', archive: 'Old newspaper reviews', archiveHint: 'How the press received the book when it first came out.' },
+    tr: { recent: 'Güncel eleştiriler', archive: 'Eski gazete eleştirileri', archiveHint: 'Kitap ilk çıktığında basın onu nasıl karşıladı.' },
+    da: { recent: 'Nye anmeldelser', archive: 'Gamle avisanmeldelser', archiveHint: 'Hvordan pressen tog imod bogen, da den udkom.' },
+  } as any)[language] || { recent: 'Recent', archive: 'Archive', archiveHint: '' };
 
   const t = translations[language]?.reviews || translations['en'].reviews;
 
-  const performSearch = async (title: string) => {
+  const performSearch = async (title: string, m: ReviewMode = mode) => {
     if (!title.trim()) return;
     setLoading(true);
     setSearchedTitle(title);
-    const data = await getBookReviews(title, language);
+    const data = await getBookReviews(title, language, m);
     setResult(data);
     setLoading(false);
   };
@@ -61,16 +67,25 @@ const BookReviews: React.FC<Props> = ({ initialBookTitle, language }) => {
   };
 
   return (
-    <div className="bg-white rounded-3xl shadow-sm border border-gray-100 h-full flex flex-col overflow-hidden">
-      <div className="p-6 border-b border-gray-100 bg-white z-10">
+    <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-gray-100 dark:border-slate-800 h-full flex flex-col overflow-hidden">
+      <div className="p-6 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 z-10">
         <div className="flex flex-col gap-4">
             <div>
-                <h2 className="text-2xl font-serif font-bold text-gray-800">{t.title}</h2>
+                <h2 className="text-2xl font-serif font-bold text-gray-800 dark:text-white">{t.title}</h2>
                 <p className="text-gray-500 text-sm">
                     {t.subtitle} <span className="font-semibold text-indigo-600">{searchedTitle || "..."}</span>.
                 </p>
             </div>
             
+            <div className="flex gap-2 flex-wrap">
+                {(['recent', 'archive'] as ReviewMode[]).map(m => (
+                    <button key={m} type="button" onClick={() => { setMode(m); if (searchedTitle) performSearch(searchedTitle, m); }}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-all ${mode === m ? 'bg-indigo-600 text-white shadow-md' : 'bg-gray-100 dark:bg-slate-800 text-gray-500'}`}>
+                        {m === 'recent' ? <Sparkles className="w-4 h-4" /> : <Archive className="w-4 h-4" />} {mt[m]}
+                    </button>
+                ))}
+            </div>
+            {mode === 'archive' && <p className="text-xs text-gray-500 -mt-2">{mt.archiveHint}</p>}
             <form onSubmit={handleSearch} className="relative">
                 <Search className="absolute left-4 top-3.5 h-5 w-5 text-gray-400" />
                 <input
@@ -149,7 +164,7 @@ const BookReviews: React.FC<Props> = ({ initialBookTitle, language }) => {
                             <div className="relative flex-grow">
                                 <Quote className="absolute -left-1 -top-2 w-6 h-6 text-indigo-100 transform -scale-x-100" />
                                 <p className="text-gray-600 text-sm leading-relaxed pl-4 italic font-serif">
-                                    "{review.snippet}"
+                                    {review.snippet}
                                 </p>
                             </div>
                         </div>

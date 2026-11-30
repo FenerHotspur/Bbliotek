@@ -4,6 +4,8 @@ import { X, Moon, Sun, Volume2, VolumeX, Globe, Palette, Trash2, ShieldAlert, Sp
 import { Language, ThemeType, AppSettings } from '../types';
 import { THEMES } from '../utils/themeHelper';
 import { playSound } from '../utils/soundEffects';
+import { getApiKey, setApiKey } from '../services/aiClient';
+import { KeyRound, ExternalLink } from 'lucide-react';
 
 interface Props {
   isOpen: boolean;
@@ -27,6 +29,13 @@ export const SettingsPanel: React.FC<Props> = ({
   onSettingsChange
 }) => {
   const [resetConfirm, setResetConfirm] = useState(false);
+  const [keyDraft, setKeyDraft] = useState(() => getApiKey());
+  const [keySaved, setKeySaved] = useState(false);
+  const kt = {
+    en: { title: 'AI key (Gemini)', help: 'Bbliotek uses Google Gemini for quizzes, maps, characters and reviews. Paste your own free key — it stays only on this device.', get: 'Get a free key', save: 'Save key', saved: 'Saved!' },
+    tr: { title: 'Yapay zekâ anahtarı (Gemini)', help: 'Bbliotek sorular, haritalar, karakterler ve eleştiriler için Google Gemini kullanır. Kendi ücretsiz anahtarını yapıştır — sadece bu cihazda kalır.', get: 'Ücretsiz anahtar al', save: 'Anahtarı kaydet', saved: 'Kaydedildi!' },
+    da: { title: 'AI-nøgle (Gemini)', help: 'Bbliotek bruger Google Gemini til quizzer, kort, personer og anmeldelser. Indsæt din egen gratis nøgle — den bliver kun på denne enhed.', get: 'Hent en gratis nøgle', save: 'Gem nøgle', saved: 'Gemt!' },
+  }[language] || { title: 'AI key', help: '', get: 'Get key', save: 'Save', saved: 'Saved!' };
 
   const toggleSound = () => {
     const newValue = !settings.soundEnabled;
@@ -76,6 +85,29 @@ export const SettingsPanel: React.FC<Props> = ({
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-10">
+          {/* Section: AI key */}
+          <section id="ai-key" className="space-y-3">
+            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
+              <KeyRound className="w-3.5 h-3.5" /> {kt.title}
+            </h3>
+            <p className="text-xs text-gray-500">{kt.help}</p>
+            <input
+              type="password"
+              value={keyDraft}
+              onChange={(e) => { setKeyDraft(e.target.value); setKeySaved(false); }}
+              placeholder="AIza..."
+              className="w-full p-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-sm"
+            />
+            <div className="flex gap-2">
+              <button onClick={() => { setApiKey(keyDraft); setKeySaved(true); playSound('complete'); }} className="flex-1 p-3 rounded-xl bg-indigo-600 text-white font-bold text-sm">
+                {keySaved ? kt.saved : kt.save}
+              </button>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="flex items-center gap-1 p-3 rounded-xl border border-gray-200 dark:border-slate-700 text-sm font-bold">
+                {kt.get} <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </section>
+
           {/* Section: Appearance */}
           <section className="space-y-4">
             <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
@@ -200,7 +232,7 @@ export const SettingsPanel: React.FC<Props> = ({
         {/* Footer */}
         <div className="p-6 border-t border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50 flex flex-col items-center gap-2">
            <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest">
-              <Sparkles className="w-3 h-3 text-indigo-500" /> BiblioQuest v2.5
+              <Sparkles className="w-3 h-3 text-indigo-500" /> Bbliotek v2.5
            </div>
            <p className="text-[10px] text-gray-400 text-center px-4 leading-relaxed">
              Settings are automatically saved to your local session and synced with your cloud profile.

@@ -33,7 +33,7 @@ const Intertitle = ({ text, subtext }: { text: string, subtext?: string }) => (
       )}
     </div>
     <div className="mt-8 text-sm font-mono uppercase tracking-[0.3em]">
-      BiblioQuest Productions
+      Bbliotek Productions
     </div>
   </div>
 );
@@ -47,7 +47,7 @@ export const OrientationFilm: React.FC<Props> = ({ onComplete }) => {
   // Scenes configuration
   const scenes = [
     { type: 'countdown', duration: 3500 },
-    { type: 'title', title: "Welcome to", subtitle: "The BiblioQuest", duration: 4000 },
+    { type: 'title', title: "Welcome to", subtitle: "The Bbliotek", duration: 4000 },
     { type: 'act1', text: "Read Books...", duration: 4000 },
     { type: 'act2', text: "...Answer Riddles...", duration: 4000 },
     { type: 'act3', text: "...And Grow Strong!", duration: 4000 },
@@ -194,7 +194,7 @@ export const OrientationFilm: React.FC<Props> = ({ onComplete }) => {
             <div className="bg-[#e8e0cc] p-8 rounded-sm border-8 border-double border-black shadow-2xl max-w-lg text-center relative overflow-hidden group cursor-pointer" onClick={startFilm}>
                 <FilmGrain />
                 <div className="relative z-10">
-                    <h1 className="text-4xl font-serif font-bold mb-2 text-black uppercase tracking-widest">BiblioQuest</h1>
+                    <h1 className="text-4xl font-serif font-bold mb-2 text-black uppercase tracking-widest">Bbliotek</h1>
                     <div className="w-full h-1 bg-black mb-6"></div>
                     <p className="text-xl font-serif italic mb-8 text-gray-800">"A Moving Picture Guide"</p>
                     

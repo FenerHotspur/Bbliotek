@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { findNearbyPlaces } from '../services/geminiService';
 import { Library, Language, PlaceType, VisitedLocation } from '../types';
 import { translations } from '../translations';
-import { MapPin, Users, Navigation, CheckCircle, Bookmark, Landmark, Library as LibraryIcon, Star, ExternalLink, Info } from 'lucide-react';
+import { MapPin, Users, Navigation, CheckCircle, Bookmark, Landmark, Library as LibraryIcon, Star, ExternalLink, Info, BookCopy } from 'lucide-react';
 
 const MOCK_USERS = [
   { name: "Alice W.", book: "Dune", avatar: "https://picsum.photos/50/50?random=1" },
@@ -100,6 +100,7 @@ const LibraryFinder: React.FC<Props> = ({ language, onVisitLocation }) => {
         <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
             <TypeButton type="library" icon={LibraryIcon} label={t.types?.library || "Libraries"} />
             <TypeButton type="bookstore" icon={Bookmark} label={t.types?.bookstore || "Bookstores"} />
+            <TypeButton type="secondhand" icon={BookCopy} label={({ en: 'Secondhand', tr: 'Sahaflar', da: 'Antikvariater' } as any)[language] || 'Secondhand'} />
             <TypeButton type="museum" icon={Landmark} label={t.types?.museum || "Museums"} />
         </div>
       </div>

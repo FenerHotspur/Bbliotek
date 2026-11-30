@@ -15,7 +15,8 @@ export enum AppView {
   COMMUNITY = 'COMMUNITY',
   SHELF = 'SHELF',
   SCAVENGER = 'SCAVENGER',
-  MARGINALIA = 'MARGINALIA'
+  MARGINALIA = 'MARGINALIA',
+  READER = 'READER'
 }
 
 export type ThemeType = 'default' | 'cyber' | 'arcane' | 'vintage' | 'noir' | 'blush' | 'wilderness' | 'oceanic' | 'royal' | 'academic';
@@ -87,7 +88,7 @@ export interface BookLocation {
   realWorldInfo?: RealWorldLocationInfo;
 }
 
-export type PlaceType = 'library' | 'bookstore' | 'museum' | 'setting';
+export type PlaceType = 'library' | 'bookstore' | 'secondhand' | 'museum' | 'setting';
 
 export interface VisitedLocation {
   id: string;

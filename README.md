@@ -1,20 +1,27 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Bbliotek
 
-# Run and deploy your AI Studio app
+Kitapları oku, oyna ve gerçek dünyada keşfet. / Read, play and explore books in the real world.
 
-This contains everything you need to run your app locally.
+**Web:** https://fenerhotspur.github.io/bbliotek/ · **Android APK:** [Releases](../../releases/latest) (`Bbliotek.apk`)
 
-View your app in AI Studio: https://ai.studio/apps/drive/1x3XAEEb1x_wpUqoJ4xgW_9TDoG2YTl07
+## Özellikler / Features
+- 📖 **Okuyucu** — kendi EPUB, PDF ve TXT kitapların; kaldığın yeri hatırlar. Project Gutenberg'den ücretsiz klasikler.
+- 🔗 Açtığın her kitap otomatik olarak Kültür Level sorularına, Atlas'a, eleştirilere, karakter sohbetine ve film uyarlamalarına bağlanır.
+- 🗺️ Atlas — kitaptaki olayların geçtiği gerçek yerler haritada.
+- 🏛️ Mekanlar — yakındaki kütüphaneler, kitapçılar, **sahaflar** ve edebiyat müzeleri.
+- 📰 Eleştiriler — güncel eleştiriler ve **eski gazete eleştirileri** (kitap ilk çıktığında basın ne dedi).
+- 🎭 Karakter salonu, raf düzenleyici, kenar notları, hazine avı, oyunlar — Türkçe, Dansk, English.
 
-## Run Locally
+## Yapay zekâ anahtarı / AI key
+Yapay zekâ özellikleri Google Gemini kullanır. Her kullanıcı kendi ücretsiz anahtarını
+**Ayarlar → Yapay zekâ anahtarı** bölümüne yapıştırır; anahtar sadece o cihazda saklanır ve
+siteye/APK'ya gömülmez. Anahtar: https://aistudio.google.com/apikey
 
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Geliştirme / Development
+```bash
+npm install
+npm run dev          # http://localhost:3000  (.env.local içinde GEMINI_API_KEY olabilir)
+npm run build        # dist/
+npm run android      # Android Studio ile aç
+```
+`main` dalına her push'ta GitHub Actions web sürümünü `gh-pages` dalına yayınlar ve yeni bir APK release'i oluşturur.

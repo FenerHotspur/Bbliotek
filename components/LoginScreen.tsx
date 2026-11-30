@@ -116,7 +116,7 @@ const LoginScreen: React.FC<Props> = ({ onLogin, loading }) => {
 
             <div className="mt-8 text-center">
                 <p className="text-xs text-gray-400 dark:text-gray-500 px-4 leading-relaxed">
-                    By continuing, you agree to BiblioQuest's <span className="underline cursor-pointer hover:text-gray-600 dark:hover:text-gray-300">Terms of Service</span> and <span className="underline cursor-pointer hover:text-gray-600 dark:hover:text-gray-300">Privacy Policy</span>. Your reading data will be synced to your secure cloud account.
+                    By continuing, you agree to Bbliotek's <span className="underline cursor-pointer hover:text-gray-600 dark:hover:text-gray-300">Terms of Service</span> and <span className="underline cursor-pointer hover:text-gray-600 dark:hover:text-gray-300">Privacy Policy</span>. Your reading data will be synced to your secure cloud account.
                 </p>
             </div>
             

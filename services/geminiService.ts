@@ -1,5 +1,6 @@
 
-import { GoogleGenAI, Type } from "@google/genai";
+import { Type } from "@google/genai";
+import { getAI } from "./aiClient";
 import { 
   QuizQuestion, 
   BookLocation, 
@@ -51,7 +52,7 @@ const cleanJSON = (text: string) => {
 };
 
 export const generateBookQuiz = async (bookTitle: string, difficulty: QuizDifficulty, language: Language): Promise<QuizQuestion[]> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Generate a quiz with exactly 3 multiple-choice questions about the book "${bookTitle}".
     Difficulty Level: ${difficulty}. Language: ${getLanguageName(language)}.`;
@@ -83,7 +84,7 @@ export const generateBookQuiz = async (bookTitle: string, difficulty: QuizDiffic
 };
 
 export const extractBookLocations = async (bookTitle: string, language: Language): Promise<BookLocation[]> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Identify 3-5 real-world locations significant to "${bookTitle}". Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -114,7 +115,7 @@ export const extractBookLocations = async (bookTitle: string, language: Language
 };
 
 export const enrichLocationWithMaps = async (locationName: string, language: Language): Promise<RealWorldLocationInfo> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Find location details for "${locationName}". Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -136,22 +137,35 @@ export const enrichLocationWithMaps = async (locationName: string, language: Lan
 };
 
 export const findNearbyPlaces = async (lat: number, lng: number, type: PlaceType, language: Language): Promise<Library[]> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
-    const prompt = `Find 5 ${type}s near latitude ${lat}, longitude ${lng}. Language: ${getLanguageName(language)}.`;
+    const typeDesc: Record<string, string> = {
+      library: 'public libraries',
+      bookstore: 'new-book bookstores',
+      secondhand: 'secondhand / antiquarian bookshops (sahaf, antikvariat, used book stores)',
+      museum: 'literary museums, writers\' houses and book-related museums',
+      setting: 'famous literary places',
+    };
+    const prompt = `Find up to 8 real ${typeDesc[type] || type} near latitude ${lat}, longitude ${lng}, nearest first.
+    Reply in ${getLanguageName(language)}. Return ONLY a JSON array, no prose. Each item:
+    {"name": string, "address": string, "latitude": number, "longitude": number, "distance": string (e.g. "1.2 km"), "rating": string, "description": string (one short sentence), "mapsUri": string (Google Maps link)}`;
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       contents: prompt,
-      config: { tools: [{googleMaps: {}}] },
+      config: {
+        tools: [{googleMaps: {}}],
+        toolConfig: { retrievalConfig: { latLng: { latitude: lat, longitude: lng } } },
+      },
     });
-    return JSON.parse(cleanJSON(response.text || "[]"));
+    const parsed = JSON.parse(cleanJSON(response.text || "[]"));
+    return Array.isArray(parsed) ? parsed : (parsed.places || []);
   } catch (error) {
     return [];
   }
 };
 
 export const getBookDetails = async (bookTitle: string, language: Language): Promise<BookDetails | null> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Get details for book "${bookTitle}". Language: ${getLanguageName(language)}. 
     
@@ -188,10 +202,18 @@ export const getBookDetails = async (bookTitle: string, language: Language): Pro
   } catch (e) { return null; }
 };
 
-export const getBookReviews = async (bookTitle: string, language: Language): Promise<ReviewResult | null> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+export type ReviewMode = 'recent' | 'archive';
+
+export const getBookReviews = async (bookTitle: string, language: Language, mode: ReviewMode = 'recent'): Promise<ReviewResult | null> => {
+  const ai = getAI();
   try {
-    const prompt = `Search for recent reviews of the book "${bookTitle}". Provide a summary of sentiment and key takeaways.`;
+    const lang = getLanguageName(language);
+    const prompt = mode === 'archive'
+      ? `Use Google Search to find how newspapers and magazines reviewed the book "${bookTitle}" when it was FIRST published, plus notable later press reappraisals.
+Prefer historical newspaper/magazine reviews (e.g. The New York Times, The Times, The Guardian/Manchester Guardian, Saturday Review, The New Yorker, Le Monde, Cumhuriyet, Milliyet, Politiken, Berlingske, newspaper archives) and include outlets from the author's own country.
+Return 4-8 items ordered oldest first. For each: "source" = publication name (and reviewer if known), "date" = publication date or year, "rating" = "N/A" unless the outlet gave a score, "snippet" = 1-2 sentences in ${lang} summarising in your own words what that review said (do not quote at length).
+Only include reviews you actually found evidence of.`
+      : `Use Google Search to find recent reviews of the book "${bookTitle}" from critics and readers. For each review give source, date, rating and a 1-2 sentence summary in ${lang} written in your own words.`;
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
       contents: prompt,
@@ -231,7 +253,7 @@ export const getBookReviews = async (bookTitle: string, language: Language): Pro
 };
 
 export const getBookCharacters = async (bookTitle: string, language: Language): Promise<Character[]> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `List 4 main characters from "${bookTitle}". Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -258,7 +280,7 @@ export const getBookCharacters = async (bookTitle: string, language: Language): 
 };
 
 export const getBookAdaptations = async (bookTitle: string, language: Language): Promise<FilmAdaptation[]> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `List film/TV adaptations for "${bookTitle}". Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -288,7 +310,7 @@ export const getBookAdaptations = async (bookTitle: string, language: Language):
 };
 
 export const generateSticker = async (promptText: string): Promise<string | null> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Generate a die-cut sticker of ${promptText}. Style: Vector art, white border, vibrant colors, high quality, isolated on white background.`;
     const response = await ai.models.generateContent({
@@ -304,7 +326,7 @@ export const generateSticker = async (promptText: string): Promise<string | null
 };
 
 export const generateReaderDna = async (books: string[], config: { palette: string, complexity: string }, language: Language): Promise<string | null> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Generate an SVG visualization for a reader profile. Books: ${books.join(', ')}. Palette: ${config.palette}. Complexity: ${config.complexity}. Return ONLY SVG code.`;
     const response = await ai.models.generateContent({ model: "gemini-3-flash-preview", contents: prompt });
@@ -317,7 +339,7 @@ export const generateReaderDna = async (books: string[], config: { palette: stri
 };
 
 export const generateConnectionsGame = async (language: Language): Promise<ConnectionsGameData> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Generate a "Connections" game with 4 groups of 4 literary items. Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -350,7 +372,7 @@ export const generateConnectionsGame = async (language: Language): Promise<Conne
 };
 
 export const generateShowdownPairs = async (language: Language): Promise<ShowdownPair[]> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Generate 5 Hypothetical fictional character battles. Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -379,7 +401,7 @@ export const generateShowdownPairs = async (language: Language): Promise<Showdow
 };
 
 export const generateBlindBook = async (language: Language): Promise<BlindBook> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Suggest a famous book for a "Blind Date". Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -405,7 +427,7 @@ export const generateBlindBook = async (language: Language): Promise<BlindBook> 
 };
 
 export const generateMatchmakerFeed = async (language: Language): Promise<MatchmakerScenario[]> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Generate 3 character pairing scenarios from different books. Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -436,7 +458,7 @@ export const generateMatchmakerFeed = async (language: Language): Promise<Matchm
 };
 
 export const generateSixWordPrompt = async (language: Language): Promise<string> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Generate a creative writing prompt for a six-word story. Language: ${getLanguageName(language)}. Return text only.`;
     const response = await ai.models.generateContent({ model: "gemini-3-flash-preview", contents: prompt });
@@ -445,7 +467,7 @@ export const generateSixWordPrompt = async (language: Language): Promise<string>
 };
 
 export const generateStoryStarter = async (language: Language): Promise<string> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Write the first sentence of a mystery novel. Language: ${getLanguageName(language)}. Return text only.`;
     const response = await ai.models.generateContent({ model: "gemini-3-flash-preview", contents: prompt });
@@ -454,7 +476,7 @@ export const generateStoryStarter = async (language: Language): Promise<string> 
 };
 
 export const generateCaptionImage = async (): Promise<string | null> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = "A surreal, vintage, funny collage art piece for a caption game. High contrast.";
     const response = await ai.models.generateContent({
@@ -470,7 +492,7 @@ export const generateCaptionImage = async (): Promise<string | null> => {
 };
 
 export const verifyScavengerSubmission = async (base64Image: string, challenge: string, language: Language): Promise<{match: boolean, reason: string}> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Analyze if this image contains: "${challenge}". Respond with JSON. Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -498,7 +520,7 @@ export const verifyScavengerSubmission = async (base64Image: string, challenge: 
 };
 
 export const generateReaderPersona = async (genres: string[], favoriteBook: string, language: Language): Promise<ReaderPersona> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Generate a Reader Persona. Genres: ${genres.join(', ')}. Fav: "${favoriteBook}". Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -522,7 +544,7 @@ export const generateReaderPersona = async (genres: string[], favoriteBook: stri
 };
 
 export const generateShelfieGame = async (language: Language): Promise<ShelfieGameData> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Generate a "Bookshelf Psychoanalysis" game. Language: ${getLanguageName(language)}.`;
     const response = await ai.models.generateContent({
@@ -549,7 +571,7 @@ export const generateShelfieGame = async (language: Language): Promise<ShelfieGa
 };
 
 export const identifyShelfBooks = async (base64Image: string): Promise<PhysicalBook[]> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = getAI();
   try {
     const prompt = `Identify book spines in this image. Return as a list of book objects with title, author, and spine color.`;
     const response = await ai.models.generateContent({

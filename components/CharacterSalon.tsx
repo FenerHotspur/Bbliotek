@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { GoogleGenAI, Chat, GenerateContentResponse } from "@google/genai";
 import { Character, Language, BookDetails } from '../types';
 import { getBookCharacters, getBookDetails } from '../services/geminiService';
+import { getAI } from "../services/aiClient";
 import { translations } from '../translations';
 import { User, Sparkles, Send, ArrowLeft, MessageCircle, Feather, Music, Loader2 } from 'lucide-react';
 import SpotifyPlayer from './SpotifyPlayer';
@@ -60,7 +61,7 @@ const CharacterSalon: React.FC<Props> = ({ booksRead, onNavigateToChallenge, lan
     setSelectedCharacter(char);
     setMessages([]);
     
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const ai = getAI();
     
     const systemInstruction = `You are ${char.name} from the book "${selectedBook}". 
     
