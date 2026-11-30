@@ -31,10 +31,9 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
       - name: Build APK
         run: |
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
           npx cap sync android
           cd android
           chmod +x gradlew
