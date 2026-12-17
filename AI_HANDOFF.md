@@ -4,7 +4,7 @@ This file lets any developer or AI assistant (Claude, ChatGPT, Gemini, …) cont
 
 ## What it is
 Book app: reader (EPUB/PDF/TXT, Project Gutenberg), quiz levels, atlas, reviews, character chat, nearby libraries/bookshops (OpenStreetMap). Turkish, Danish, English. AI features use Google Gemini; each user pastes their own key in Settings (stored only on the device, never bundled).
-Web: https://fenerhotspur.github.io/bbliotek/ · Android APK via Releases.
+Web: not published — GitHub Pages is not enabled for this repo (deploy.yml pushes a gh-pages branch, but Pages is off). Android APK via Releases.
 
 ## Entry points
 - `index.html` → `index.tsx` → `App.tsx`
