@@ -2,7 +2,7 @@
 
 Kitapları oku, oyna ve gerçek dünyada keşfet. / Read, play and explore books in the real world.
 
-**Web:** not published yet (GitHub Pages is not enabled for this repository; the key-free web version is [Holte](https://fenerhotspur.github.io/Holte/)) · **Android APK:** [Releases](../../releases/latest) (`Bbliotek.apk`)
+**Web:** https://fenerhotspur.github.io/Bbliotek/ (key-free version: [Holte](https://fenerhotspur.github.io/Holte/)) · **Android APK:** [Releases](../../releases/latest) (`Bbliotek.apk`)
 
 ## Özellikler / Features
 - 📖 **Okuyucu** — kendi EPUB, PDF ve TXT kitapların; kaldığın yeri hatırlar. Project Gutenberg'den ücretsiz klasikler.
