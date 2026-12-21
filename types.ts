@@ -16,7 +16,10 @@ export enum AppView {
   SHELF = 'SHELF',
   SCAVENGER = 'SCAVENGER',
   MARGINALIA = 'MARGINALIA',
-  READER = 'READER'
+  READER = 'READER',
+  TIMELINE = 'TIMELINE',
+  DISCOVER = 'DISCOVER',
+  HERITAGE = 'HERITAGE'
 }
 
 export type ThemeType = 'default' | 'cyber' | 'arcane' | 'vintage' | 'noir' | 'blush' | 'wilderness' | 'oceanic' | 'royal' | 'academic';
@@ -303,4 +306,97 @@ export interface Friend {
     name: string;
     avatar: string;
     type: 'friend' | 'curator';
+}
+
+export type AtlasCategory =
+  | 'setting'
+  | 'author'
+  | 'landmark'
+  | 'library'
+  | 'bookstore'
+  | 'archive'
+  | 'adaptation';
+
+export type VerificationStatus = 'verified' | 'public_domain' | 'openstreetmap' | 'community' | 'illustrative' | 'ai_generated';
+
+export interface AtlasLocationRecord {
+  id: string;
+  name: string;
+  city: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  category: AtlasCategory;
+  era: string;
+  movement?: string;
+  summary: string;
+  connectedBooks: string[];
+  connectedAuthors: string[];
+  address?: string;
+  website?: string;
+  openingHours?: string;
+  accessibility?: string;
+  source: string;
+  verification: VerificationStatus;
+  lastVerified: string;
+}
+
+export interface ReadingTogetherPulse {
+  id: string;
+  city: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  bookTitle: string;
+  author: string;
+  activeReaders: number;
+  completedReaders: number;
+  clubName?: string;
+  note: string;
+}
+
+export interface TimelineEra {
+  id: string;
+  label: string;
+  span: string;
+  startYear: number;
+  endYear: number;
+  color: string;
+  summary: string;
+  movements: string[];
+  historicalEvents: { year: number; event: string }[];
+  keyWorks: { year: number; title: string; author: string; city: string; lat: number; lng: number }[];
+  culturalShifts: string[];
+}
+
+export interface HeritageEntry {
+  id: string;
+  name: string;
+  category: 'forgotten_author' | 'translator' | 'small_library' | 'endangered_tradition' | 'independent_shop';
+  era: string;
+  region: string;
+  title: string;
+  story: string;
+  notableWork?: string;
+  source: string;
+  verification: VerificationStatus;
+}
+
+export interface CuratedAdaptation {
+  bookTitle: string;
+  author: string;
+  publishedYear: string;
+  summary: string;
+  source: string;
+  adaptations: {
+    title: string;
+    year: string;
+    type: 'Movie' | 'TV Series' | 'Miniseries' | 'Theatre' | 'Documentary';
+    director: string;
+    screenwriter: string;
+    mainCast: string;
+    keyDifferences: string;
+    reception: string;
+    platforms: string;
+  }[];
 }

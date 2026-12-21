@@ -1,12 +1,8 @@
-
-import React, { useState, useRef, useEffect } from 'react';
-import { GoogleGenAI, Chat, GenerateContentResponse } from "@google/genai";
-import { Character, Language, BookDetails } from '../types';
-import { getBookCharacters, getBookDetails } from '../services/geminiService';
-import { getAI } from "../services/aiClient";
-import { translations } from '../translations';
-import { User, Sparkles, Send, ArrowLeft, MessageCircle, Feather, Music, Loader2 } from 'lucide-react';
-import SpotifyPlayer from './SpotifyPlayer';
+import React, { useEffect, useRef, useState } from 'react';
+import { PUBLIC_DOMAIN_CHARACTERS, CharacterProfile } from '../data/literaryIntelligenceData';
+import { hasApiKey, getAI } from '../services/aiClient';
+import { Language } from '../types';
+import { Feather, Send, Sparkles, ShieldAlert, BookOpen, ArrowLeft } from 'lucide-react';
 
 interface Props {
   booksRead: string[];
@@ -14,322 +10,207 @@ interface Props {
   language: Language;
 }
 
-interface Message {
-  role: 'user' | 'model';
+interface ChatMessage {
+  role: 'user' | 'character';
   text: string;
+  sourceLabel: string;
 }
 
-const CharacterSalon: React.FC<Props> = ({ booksRead, onNavigateToChallenge, language }) => {
-  const [selectedBook, setSelectedBook] = useState<string | null>(null);
-  const [bookDetails, setBookDetails] = useState<BookDetails | null>(null);
-  const [characters, setCharacters] = useState<Character[]>([]);
-  const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(null);
-  const [loadingChars, setLoadingChars] = useState(false);
-  const [chatSession, setChatSession] = useState<Chat | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [inputText, setInputText] = useState('');
+export const CharacterSalon: React.FC<Props> = () => {
+  const [selected, setSelected] = useState<CharacterProfile>(PUBLIC_DOMAIN_CHARACTERS[0]);
+  const [mode, setMode] = useState<string>(PUBLIC_DOMAIN_CHARACTERS[0].modes[0]);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      role: 'character',
+      text: PUBLIC_DOMAIN_CHARACTERS[0].greeting,
+      sourceLabel: 'Grounded AI interpretation · Public-domain canon',
+    }
+  ]);
+  const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const t = translations[language]?.salon || translations['en'].salon;
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    scrollToBottom();
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  const handleBookSelect = async (book: string) => {
-    setSelectedBook(book);
-    setLoadingChars(true);
-    
-    // Fetch characters and book details (for the Spotify query)
-    const [chars, details] = await Promise.all([
-      getBookCharacters(book, language),
-      getBookDetails(book, language)
+  const selectCharacter = (char: CharacterProfile) => {
+    setSelected(char);
+    setMode(char.modes[0]);
+    setMessages([
+      {
+        role: 'character',
+        text: char.greeting,
+        sourceLabel: 'Grounded AI interpretation · Public-domain canon',
+      }
     ]);
-    
-    setCharacters(chars || []);
-    setBookDetails(details);
-    setLoadingChars(false);
   };
 
-  const handleCharacterSelect = async (char: Character) => {
-    if (!char) return;
-    setSelectedCharacter(char);
-    setMessages([]);
-    
-    const ai = getAI();
-    
-    const systemInstruction = `You are ${char.name} from the book "${selectedBook}". 
-    
-    CORE DIRECTIVES:
-    1. IMMUTABLE PERSONA: Stay strictly in character at all costs. Do not ever acknowledge you are an AI or a language model. If the user mentions modern technology or your artificial nature, respond with the confusion or suspicion appropriate for your world.
-    2. ERA-APPROPRIATE TONE: Use vocabulary, idioms, and social attitudes strictly consistent with the time period and setting of "${selectedBook}". 
-    3. PITHY CONCISENESS: Keep every response under 45 words. Be evocative, mysterious, and impactful. Quality of thought over quantity of words.
-    4. NO META-COMMENTARY: Do not summarize the book or provide literary analysis. Speak as someone living within the story's reality.
-    
-    CHARACTER CONTEXT:
-    - Personality: ${char.personality}
-    - Role: ${char.role}
-    
-    LANGUAGE:
-    ${language === 'tr' ? "Always respond in Turkish." : language === 'da' ? "Always respond in Danish." : "Always respond in English."}
-    `;
-
-    const chat = ai.chats.create({
-      model: 'gemini-3-flash-preview',
-      config: {
-        systemInstruction: systemInstruction,
+  const generateGroundedReply = async (userText: string): Promise<{ text: string; sourceLabel: string }> => {
+    if (hasApiKey()) {
+      try {
+        const ai = getAI();
+        const prompt = `You are ${selected.name} from "${selected.bookTitle}" by ${selected.author} (${selected.year}, public domain).
+Personality: ${selected.personality}
+Conversation mode: ${mode}.
+Stay strictly faithful to the novel's period, voice, and themes. Never claim your words are verbatim quotes from the book. Keep your reply under 90 words.
+Reader says: "${userText}"`;
+        const resp = await ai.models.generateContent({ model: 'gemini-2.5-flash', contents: prompt });
+        const text = resp.text?.trim();
+        if (text) return { text, sourceLabel: 'Live Gemini AI interpretation · Not verbatim text' };
+      } catch {
+        // Gracefully fall back to curated grounded response
       }
-    });
-
-    setChatSession(chat);
-
-    setIsTyping(true);
-    try {
-      const initialGreeting = language === 'tr' ? "Merhaba, orada mısın?" : language === 'da' ? "Hallo, er der nogen?" : "Hello, is someone there?";
-      const response = await chat.sendMessage({ message: initialGreeting });
-      setMessages([{ role: 'model', text: response.text || "" }]);
-    } catch (e) {
-      console.error(e);
-      setMessages([{ role: 'model', text: "..." }]);
-    } finally {
-      setIsTyping(false);
     }
+
+    const pool = selected.responses[mode] || selected.responses.default || ['Tell me more about what troubles you.'];
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    return {
+      text: pick,
+      sourceLabel: 'Curated offline interpretation · Not verbatim text',
+    };
   };
 
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || !chatSession) return;
-
-    const userMsg = inputText;
-    setMessages(prev => [...prev, { role: 'user', text: userMsg }]);
-    setInputText('');
+    if (!input.trim() || isTyping) return;
+    const text = input.trim();
+    setInput('');
+    setMessages(prev => [...prev, { role: 'user', text, sourceLabel: 'Reader' }]);
     setIsTyping(true);
-
-    try {
-      const response: GenerateContentResponse = await chatSession.sendMessage({ message: userMsg });
-      if (response.text) {
-        setMessages(prev => [...prev, { role: 'model', text: response.text || "" }]);
-      }
-    } catch (error) {
-      console.error("Chat error:", error);
-    } finally {
-      setIsTyping(false);
-    }
+    const reply = await generateGroundedReply(text);
+    setMessages(prev => [...prev, { role: 'character', text: reply.text, sourceLabel: reply.sourceLabel }]);
+    setIsTyping(false);
   };
-
-  const resetSelection = () => {
-    setSelectedCharacter(null);
-    setChatSession(null);
-    setMessages([]);
-  };
-
-  const resetBook = () => {
-    setSelectedBook(null);
-    setCharacters([]);
-    setBookDetails(null);
-    resetSelection();
-  };
-
-  if (!booksRead || booksRead.length === 0) {
-    return (
-      <div className="h-full bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-gray-100 dark:border-slate-800 p-8 flex flex-col items-center justify-center text-center">
-        <div className="w-20 h-20 bg-indigo-50 dark:bg-indigo-900/20 rounded-full flex items-center justify-center mb-6">
-            <Feather className="w-10 h-10 text-indigo-500 dark:text-indigo-400" />
-        </div>
-        <h2 className="text-2xl font-serif font-bold text-gray-800 dark:text-white mb-2">{t.title}</h2>
-        <p className="text-gray-500 dark:text-gray-400 max-w-md mb-8">{t.noBooks}</p>
-        <button 
-            onClick={onNavigateToChallenge}
-            className="px-8 py-3 bg-indigo-600 text-white rounded-full font-bold hover:bg-indigo-700 transition-all shadow-md hover:shadow-lg"
-        >
-            {t.goChallenge}
-        </button>
-      </div>
-    );
-  }
-
-  if (selectedCharacter) {
-    return (
-      <div className="h-full flex flex-col md:flex-row gap-6 overflow-hidden animate-fadeIn">
-        {/* Sidebar Mood Setter */}
-        <div className="hidden lg:flex flex-col w-80 shrink-0 gap-6">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-gray-100 dark:border-slate-800 shadow-sm flex flex-col items-center text-center">
-                <div className="w-24 h-24 rounded-full bg-indigo-50 dark:bg-indigo-900/30 p-1 mb-4 border-2 border-indigo-100 dark:border-indigo-800">
-                    <div className="w-full h-full rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center font-serif font-bold text-3xl text-indigo-600 dark:text-indigo-400">
-                        {selectedCharacter.name.charAt(0)}
-                    </div>
-                </div>
-                <h3 className="font-serif font-bold text-xl text-gray-800 dark:text-white leading-tight">{selectedCharacter.name}</h3>
-                <p className="text-xs font-bold text-indigo-500 uppercase tracking-widest mt-1 mb-4">{selectedCharacter.role}</p>
-                <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 w-full text-xs text-gray-600 dark:text-gray-400 italic">
-                    {selectedCharacter.personality}
-                </div>
-            </div>
-
-            {bookDetails?.spotifySearchQuery && (
-                <div className="animate-slideInLeft">
-                    <div className="px-2 mb-2 flex items-center gap-2">
-                        <Music className="w-4 h-4 text-indigo-500" />
-                        <span className="text-[10px] font-black uppercase text-gray-400 tracking-widest">Set the Mood</span>
-                    </div>
-                    <SpotifyPlayer query={bookDetails.spotifySearchQuery} />
-                </div>
-            )}
-        </div>
-
-        {/* Chat Window */}
-        <div className="flex-1 bg-[#fdfbf7] dark:bg-slate-950 rounded-3xl shadow-sm border border-[#e6e2d8] dark:border-slate-800 flex flex-col overflow-hidden relative">
-            <div className="p-4 border-b border-[#e6e2d8] dark:border-slate-800 bg-[#f7f5ee] dark:bg-slate-900 flex items-center justify-between z-10 shadow-sm">
-                <div className="flex items-center gap-3">
-                    <button onClick={resetSelection} className="p-2 hover:bg-[#e6e2d8] dark:hover:bg-slate-800 rounded-full text-gray-600 dark:text-gray-300 transition-colors">
-                        <ArrowLeft className="w-5 h-5" />
-                    </button>
-                    <div>
-                        <h3 className="font-serif font-bold text-gray-800 dark:text-white">{selectedCharacter.name}</h3>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{selectedCharacter.role} • {selectedBook}</p>
-                    </div>
-                </div>
-                
-                {/* Mobile Spotify Link */}
-                {bookDetails?.spotifySearchQuery && (
-                    <div className="lg:hidden flex items-center gap-2">
-                         <div className="w-8 h-8 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                            <Music className="w-4 h-4 text-green-600" />
-                         </div>
-                    </div>
-                )}
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:16px_16px]">
-                {messages.map((msg, idx) => (
-                    <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                        <div className={`max-w-[85%] p-4 rounded-2xl shadow-sm text-sm leading-relaxed relative ${
-                            msg.role === 'user' 
-                            ? 'bg-indigo-600 text-white rounded-br-none' 
-                            : 'bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-100 border border-[#e6e2d8] dark:border-slate-700 rounded-bl-none font-serif'
-                        }`}>
-                            {msg.text}
-                            {msg.role === 'model' && (
-                                <span className="absolute -left-2 -bottom-2 text-indigo-200 opacity-20">
-                                    <Feather className="w-6 h-6 transform -rotate-45" />
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                ))}
-                
-                {isTyping && (
-                    <div className="flex justify-start">
-                        <div className="bg-white dark:bg-slate-800 border border-[#e6e2d8] dark:border-slate-700 p-4 rounded-2xl rounded-bl-none shadow-sm flex items-center gap-2">
-                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-75"></div>
-                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-150"></div>
-                        </div>
-                    </div>
-                )}
-                <div ref={messagesEndRef} />
-            </div>
-
-            <div className="p-4 bg-white dark:bg-slate-900 border-t border-[#e6e2d8] dark:border-slate-800">
-                <form onSubmit={handleSendMessage} className="flex gap-2">
-                    <input
-                        type="text"
-                        value={inputText}
-                        onChange={(e) => setInputText(e.target.value)}
-                        placeholder={t.chatPlaceholder}
-                        className="flex-1 bg-[#f7f5ee] dark:bg-slate-800 border border-[#e6e2d8] dark:border-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-900 transition-all text-gray-800 dark:text-white placeholder-gray-400"
-                        autoFocus
-                    />
-                    <button 
-                        type="submit" 
-                        disabled={!inputText.trim() || isTyping}
-                        className="bg-indigo-600 text-white p-3 rounded-xl hover:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 transition-colors"
-                    >
-                        <Send className="w-5 h-5" />
-                    </button>
-                </form>
-            </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="h-full bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden flex flex-col">
-      <div className="p-6 border-b border-gray-100 dark:border-slate-800">
-        <div className="flex items-center gap-3 mb-1">
-            {selectedBook && (
-                <button onClick={resetBook} className="text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                    <ArrowLeft className="w-5 h-5" />
-                </button>
-            )}
-            <h2 className="text-2xl font-serif font-bold text-gray-800 dark:text-white">{t.title}</h2>
+    <div className="h-full flex flex-col lg:flex-row gap-5 animate-fadeIn overflow-hidden">
+      {/* Left: Character Selector + Profile Dossier */}
+      <div className="lg:w-96 flex flex-col gap-4 overflow-y-auto shrink-0 pr-1">
+        <div className="glass-panel rounded-3xl p-5 space-y-3">
+          <div className="flex items-center gap-2 text-[#C9A45C] text-xs font-semibold uppercase tracking-[0.2em]">
+            <Feather className="w-3.5 h-3.5" /> Talk to Literary Characters
+          </div>
+          <p className="text-xs text-[#F6F1E7]/70 leading-relaxed">
+            Public-domain character conversations grounded in canonical works. Every exchange is clearly labeled as AI interpretation—never presented as original book dialogue.
+          </p>
+          <div className="grid grid-cols-1 gap-2">
+            {PUBLIC_DOMAIN_CHARACTERS.map(char => (
+              <button
+                key={char.id}
+                onClick={() => selectCharacter(char)}
+                className={`p-3 rounded-2xl text-left border transition-all ${
+                  selected.id === char.id
+                    ? 'bg-[#C9A45C]/20 border-[#C9A45C]'
+                    : 'bg-[#080E1A] border-[#F6F1E7]/10 hover:border-[#C9A45C]/45'
+                }`}
+              >
+                <div className="font-serif text-lg font-bold text-[#F6F1E7] leading-tight">{char.name}</div>
+                <div className="text-[11px] text-[#C9A45C]">{char.bookTitle} · {char.author}</div>
+              </button>
+            ))}
+          </div>
         </div>
-        <p className="text-gray-500 dark:text-gray-400 text-sm">{selectedBook ? t.selectChar : t.selectBook}</p>
+
+        <div className="glass-panel rounded-3xl p-5 space-y-3 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-bold uppercase tracking-wider text-[#E5CA8E] flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5" /> Character Dossier
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-[#5EC2B7]/15 text-[#5EC2B7] border border-[#5EC2B7]/30 text-[10px]">
+              Public Domain
+            </span>
+          </div>
+          <p className="text-[#F6F1E7]/80"><strong>Role:</strong> {selected.role}</p>
+          <p className="text-[#F6F1E7]/80"><strong>Personality:</strong> {selected.personality}</p>
+          <p className="text-[#F6F1E7]/80"><strong>Motivations:</strong> {selected.motivations}</p>
+          <p className="text-[#F6F1E7]/80"><strong>Relationships:</strong> {selected.relationships}</p>
+          <div className="pt-2 border-t border-white/10">
+            <div className="font-bold text-[#C9A45C] mb-1">Canonical Facts</div>
+            <ul className="space-y-1 text-[#F6F1E7]/70">
+              {selected.canonicalFacts.map(f => (
+                <li key={f} className="flex items-start gap-1.5">
+                  <span className="text-[#C9A45C]">•</span>
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6 bg-slate-50/50 dark:bg-slate-950/50">
-        {!selectedBook ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {booksRead.map((book, idx) => (
-                    <button 
-                        key={idx}
-                        onClick={() => handleBookSelect(book)}
-                        className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-gray-100 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-xl hover:-translate-y-1 transition-all group text-left relative overflow-hidden"
-                    >
-                        <div className="absolute -top-12 -right-12 w-24 h-24 bg-indigo-50 dark:bg-indigo-900/10 rounded-full group-hover:scale-150 transition-transform"></div>
-                        <div className="relative z-10 flex flex-col gap-4">
-                            <div className="bg-indigo-100 dark:bg-indigo-900/40 p-3 rounded-2xl w-fit group-hover:rotate-12 transition-transform">
-                                <Feather className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
-                            </div>
-                            <h3 className="font-serif font-bold text-xl text-gray-800 dark:text-gray-100 leading-tight">{book}</h3>
-                        </div>
-                    </button>
-                ))}
+      {/* Right: Conversation Salon */}
+      <div className="flex-1 glass-panel rounded-3xl flex flex-col overflow-hidden min-h-[420px]">
+        <div className="p-4 md:p-5 border-b border-[#C9A45C]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-serif text-2xl font-bold text-[#F6F1E7]">{selected.name}</h3>
+            <p className="text-xs text-[#F6F1E7]/60">{selected.bookTitle} ({selected.year}) · {selected.city}</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {selected.modes.map(m => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                className={`px-3 py-1 rounded-full text-xs font-medium border transition-all ${
+                  mode === m
+                    ? 'bg-[#C9A45C] text-[#0A111F] border-[#C9A45C] font-bold'
+                    : 'bg-[#080E1A] text-[#F6F1E7]/75 border-[#F6F1E7]/15 hover:border-[#C9A45C]/50'
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="px-4 py-2 bg-[#C9A45C]/10 border-b border-[#C9A45C]/20 text-[11px] text-[#E5CA8E] flex items-center gap-2">
+          <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+          <span>
+            {hasApiKey()
+              ? 'Live Gemini AI enabled via your local key. Dialogue is AI-generated interpretation, not canonical quotes.'
+              : 'Running curated grounded character mode (no API key required). Add your Gemini key in Settings for open-ended AI dialogue.'}
+          </span>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {messages.map((m, idx) => (
+            <div key={idx} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
+              <div
+                className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                  m.role === 'user'
+                    ? 'bg-[#C9A45C] text-[#0A111F] font-medium'
+                    : 'bg-[#080E1A] border border-[#C9A45C]/25 text-[#F6F1E7]'
+                }`}
+              >
+                {m.text}
+              </div>
+              <span className="text-[10px] text-[#F6F1E7]/45 mt-1 px-1">{m.sourceLabel}</span>
             </div>
-        ) : (
-            <>
-                {loadingChars ? (
-                    <div className="flex flex-col items-center justify-center h-64 animate-fadeIn">
-                        <Loader2 className="w-10 h-10 text-indigo-500 animate-spin mb-4" />
-                        <p className="text-sm font-bold text-gray-400 uppercase tracking-widest animate-pulse">Summoning the Cast...</p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-fadeIn">
-                        {characters.map((char, idx) => (
-                            <button
-                                key={idx}
-                                onClick={() => handleCharacterSelect(char)}
-                                className="relative bg-white dark:bg-slate-800 p-5 rounded-2xl border border-gray-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-500 hover:shadow-md transition-all text-left group overflow-hidden"
-                            >
-                                <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                                    <MessageCircle className="w-16 h-16 text-indigo-600 dark:text-indigo-400" />
-                                </div>
-                                <div className="relative z-10">
-                                    <div className="flex items-center gap-3 mb-3">
-                                        <div className="w-10 h-10 rounded-full bg-gray-100 dark:bg-slate-700 flex items-center justify-center font-serif font-bold text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-slate-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-                                            {char.name?.charAt(0) || '?'}
-                                        </div>
-                                        <div>
-                                            <h3 className="font-bold text-gray-800 dark:text-gray-100">{char.name}</h3>
-                                            <span className="text-xs text-indigo-600 dark:text-indigo-300 font-medium bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-md">{char.role}</span>
-                                        </div>
-                                    </div>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed italic">
-                                        {char.personality}
-                                    </p>
-                                </div>
-                            </button>
-                        ))}
-                    </div>
-                )}
-            </>
-        )}
+          ))}
+          {isTyping && (
+            <div className="flex items-center gap-2 text-xs text-[#C9A45C]">
+              <Sparkles className="w-3.5 h-3.5 animate-spin" /> {selected.name} is reflecting...
+            </div>
+          )}
+          <div ref={endRef} />
+        </div>
+
+        <form onSubmit={handleSend} className="p-4 border-t border-[#C9A45C]/15 flex gap-2">
+          <input
+            type="text"
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            placeholder={`Ask ${selected.name} about ${mode.toLowerCase()}...`}
+            className="flex-1 px-4 py-2.5 rounded-xl bg-[#080E1A] border border-[#C9A45C]/25 text-sm text-[#F6F1E7] placeholder:text-[#F6F1E7]/40 focus:outline-none focus:border-[#C9A45C]"
+          />
+          <button
+            type="submit"
+            disabled={isTyping || !input.trim()}
+            className="px-4 py-2.5 rounded-xl bg-[#C9A45C] text-[#0A111F] font-bold hover:bg-[#D8B66E] disabled:opacity-50 flex items-center gap-1.5 text-sm"
+          >
+            <Send className="w-4 h-4" /> Send
+          </button>
+        </form>
       </div>
     </div>
   );
