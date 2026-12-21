@@ -160,7 +160,7 @@ const ScavengerHunt: React.FC<Props> = ({ onComplete, language }) => {
 
                          <button 
                             onClick={triggerFileInput}
-                            className="flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-md rounded-xl text-white font-bold text-sm hover:bg-white/20 transition-all"
+                            className="flex items-center gap-2 px-6 py-3 bg-canvas backdrop-blur-md rounded-xl text-white font-bold text-sm hover:bg-white/20 transition-all"
                          >
                              <Upload className="w-5 h-5" />
                              {t.uploadBtn || "Upload Photo"}

@@ -26,13 +26,28 @@ import { ATLAS_LOCATIONS, CITY_QUICK_JUMPS } from './data/literaryAtlasData';
 import {
   Map, BookOpen, Library, LayoutDashboard, Trophy, User, Newspaper, Feather,
   Clapperboard, Sparkles, X, Settings, Box, ScanLine, PenTool, WifiOff,
-  MessageSquare, Menu, BookMarked, Clock, Compass, Heart, ArrowRight, Globe
+  MessageSquare, Menu, BookMarked, Clock, Compass, Heart, ArrowRight, Search, ChevronDown
 } from 'lucide-react';
+import HomeWorldMap from './components/HomeWorldMap';
+import { LITERARY_TIMELINE } from './data/literaryTimelineData';
 
-interface NavGroup {
-  title: string;
-  items: { view: AppView; label: string; icon: any }[];
+interface NavItem {
+  view: AppView;
+  label: string;
+  icon: any;
+  desc: string;
 }
+
+const COVER_STRIP = [
+  { title: 'Crime and Punishment', author: 'Fyodor Dostoevsky', year: '1866', style: 'bg-ink text-white border-ink' },
+  { title: 'Fairy Tales', author: 'H. C. Andersen', year: '1835', style: 'bg-cobalt text-white border-cobalt' },
+  { title: 'Mrs Dalloway', author: 'Virginia Woolf', year: '1925', style: 'bg-surface text-ink border-hairline' },
+  { title: 'My Name Is Red', author: 'Orhan Pamuk', year: '1998', style: 'bg-vermilion text-white border-vermilion' },
+  { title: 'Fear and Trembling', author: 'Søren Kierkegaard', year: '1843', style: 'bg-canvas text-ink border-ink' },
+  { title: 'Kafka on the Shore', author: 'Haruki Murakami', year: '2002', style: 'bg-ink text-white border-ink' },
+  { title: 'Pride and Prejudice', author: 'Jane Austen', year: '1813', style: 'bg-surface text-cobalt border-cobalt' },
+  { title: 'Ulysses', author: 'James Joyce', year: '1922', style: 'bg-cobalt text-white border-cobalt' },
+];
 
 const FEATURED_PORTALS = [
   { name: 'Copenhagen', subtitle: 'Andersen, Kierkegaard & The Black Diamond', count: 6 },
@@ -50,7 +65,10 @@ function App() {
   const [contextBook, setContextBook] = useState<string | null>(null);
   const [atlasFocus, setAtlasFocus] = useState<{ city?: string; coords?: { lat: number; lng: number; zoom?: number } } | null>(null);
   const [language, setLanguage] = useState<Language>('en');
-  const [isDarkMode, setIsDarkMode] = useState(true);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [heroQuery, setHeroQuery] = useState('');
+  const [discoverQuery, setDiscoverQuery] = useState<string | undefined>(undefined);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [appSettings, setAppSettings] = useState<AppSettings>({
@@ -62,38 +80,25 @@ function App() {
 
   const safeLanguage = (['en', 'tr', 'da'].includes(language) ? language : 'en') as Language;
 
-  const navGroups: NavGroup[] = [
-    {
-      title: 'Explore',
-      items: [
-        { view: AppView.DASHBOARD, label: 'Overview', icon: LayoutDashboard },
-        { view: AppView.MAP, label: 'World Literary Atlas', icon: Map },
-        { view: AppView.TIMELINE, label: 'Time Machine', icon: Clock },
-        { view: AppView.DISCOVER, label: 'Discover Books', icon: Compass },
-        { view: AppView.LIBRARY, label: 'Libraries & Shops', icon: Library },
-      ],
-    },
-    {
-      title: 'Intelligence',
-      items: [
-        { view: AppView.SALON, label: 'Talk to Characters', icon: Feather },
-        { view: AppView.QUIZ, label: 'Knowledge Challenges', icon: Trophy },
-        { view: AppView.CINEMA, label: 'Books & Cinema', icon: Clapperboard },
-        { view: AppView.REVIEWS, label: 'Reviews', icon: Newspaper },
-      ],
-    },
-    {
-      title: 'Read & Heritage',
-      items: [
-        { view: AppView.READER, label: 'E-Book Reader', icon: BookMarked },
-        { view: AppView.SHELF, label: 'My Bookshelf', icon: Box },
-        { view: AppView.MARGINALIA, label: 'Marginalia', icon: PenTool },
-        { view: AppView.COMMUNITY, label: 'Community', icon: MessageSquare },
-        { view: AppView.HERITAGE, label: 'Human Side', icon: Heart },
-        { view: AppView.SCAVENGER, label: 'Scavenger Hunt', icon: ScanLine },
-        { view: AppView.PROFILE, label: 'Profile', icon: User },
-      ],
-    },
+  const primaryNav: NavItem[] = [
+    { view: AppView.DISCOVER, label: 'Discover', icon: Compass, desc: 'Search Open Library and explore by theme and mood.' },
+    { view: AppView.MAP, label: 'World Map', icon: Map, desc: 'Literary places, author homes and bookshops worldwide.' },
+    { view: AppView.LIBRARY, label: 'Library', icon: Library, desc: 'Find libraries, bookshops and sahaflar near you.' },
+    { view: AppView.COMMUNITY, label: 'Community', icon: MessageSquare, desc: 'Book-club channels — local drafts until accounts exist.' },
+    { view: AppView.TIMELINE, label: 'Time Machine', icon: Clock, desc: 'Literary movements from 2100 BCE to today.' },
+  ];
+
+  const moreNav: NavItem[] = [
+    { view: AppView.READER, label: 'E-Book Reader', icon: BookMarked, desc: 'Open EPUB, PDF and TXT files in your browser.' },
+    { view: AppView.SHELF, label: 'My Bookshelf', icon: Box, desc: 'Organise your own reading shelves.' },
+    { view: AppView.MARGINALIA, label: 'Marginalia', icon: PenTool, desc: 'Private margin notes, kept on this device.' },
+    { view: AppView.REVIEWS, label: 'Reviews', icon: Newspaper, desc: 'Recent and historic press reviews (needs your Gemini key).' },
+    { view: AppView.SALON, label: 'Talk to Characters', icon: Feather, desc: 'Raskolnikov, Holmes, Elizabeth Bennet and more.' },
+    { view: AppView.QUIZ, label: 'Knowledge Challenges', icon: Trophy, desc: 'Reasoning quizzes with explanations.' },
+    { view: AppView.CINEMA, label: 'Books & Cinema', icon: Clapperboard, desc: 'How novels changed on screen.' },
+    { view: AppView.HERITAGE, label: 'Human Side', icon: Heart, desc: 'Translators, booksellers and small libraries.' },
+    { view: AppView.SCAVENGER, label: 'Scavenger Hunt', icon: ScanLine, desc: 'Find real-world book-themed items.' },
+    { view: AppView.PROFILE, label: 'Profile', icon: User, desc: 'Your level, passport and reading history.' },
   ];
 
   useEffect(() => {
@@ -147,6 +152,7 @@ function App() {
     setCurrentView(view);
     if (bookContext !== null) setContextBook(bookContext);
     setIsMobileMenuOpen(false);
+    setIsMoreOpen(false);
   };
 
   const openAtlasCity = (cityName: string) => {
@@ -215,19 +221,41 @@ function App() {
 
   if (isLoadingUser) {
     return (
-      <div className="h-screen atlas-radial-bg flex flex-col items-center justify-center gap-3 text-[#C9A45C]">
-        <Sparkles className="w-8 h-8 animate-spin" />
-        <span className="font-serif text-xl tracking-wide text-[#F6F1E7]">Opening Project Biblioteket...</span>
+      <div className="h-screen bg-canvas flex flex-col items-center justify-center gap-3 text-ink">
+        <span className="font-display text-sm font-semibold uppercase tracking-[0.2em] text-graphite">Biblioteket</span>
+        <span className="h-px w-24 bg-cobalt animate-pulse" />
       </div>
     );
   }
 
+  const submitHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = heroQuery.trim();
+    if (!q) { navigateTo(AppView.DISCOVER); return; }
+    setDiscoverQuery(q);
+    navigateTo(AppView.DISCOVER);
+  };
+
+  const NavButton: React.FC<{ view: AppView; label: string; className?: string }> = ({ view, label, className = '' }) => {
+    const active = currentView === view;
+    return (
+      <button
+        onClick={() => navigateTo(view)}
+        aria-current={active ? 'page' : undefined}
+        className={`relative px-1 py-5 text-sm font-medium transition-colors ${active ? 'text-ink' : 'text-graphite hover:text-ink'} ${className}`}
+      >
+        {label}
+        {active && <span className="absolute left-0 right-0 -bottom-px h-[2px] bg-cobalt" />}
+      </button>
+    );
+  };
+
   return (
     <GlobalErrorBoundary>
-      <div className="flex h-screen atlas-radial-bg text-[#F6F1E7] overflow-hidden relative">
+      <div className="flex flex-col h-screen bg-canvas text-ink overflow-hidden relative">
         {!isOnline && (
-          <div className="fixed top-0 inset-x-0 z-[300] bg-rose-700 text-white text-xs py-1 text-center font-semibold flex justify-center items-center gap-2">
-            <WifiOff size={12} /> Offline Mode — Curated Atlas, Timeline, Characters & Challenges remain available
+          <div className="shrink-0 bg-vermilion text-white text-xs py-1 text-center font-semibold flex justify-center items-center gap-2">
+            <WifiOff size={12} /> Offline — curated Atlas, Timeline, Characters & Challenges remain available
           </div>
         )}
 
@@ -243,121 +271,97 @@ function App() {
         />
 
         {notification && (
-          <div className="fixed top-5 right-5 z-[250] animate-slideInLeft">
-            <div className="glass-panel px-4 py-3 rounded-2xl shadow-2xl border border-[#C9A45C]/40 flex items-center gap-2.5 text-sm">
-              <Sparkles className="w-4 h-4 text-[#C9A45C] shrink-0" />
-              <span className="font-medium text-[#F6F1E7]">{notification.message}</span>
+          <div className="fixed top-20 right-5 z-[250] animate-slideInLeft max-w-[calc(100vw-2.5rem)]">
+            <div className="bg-surface px-4 py-3 rounded-lg border border-hairline border-l-2 border-l-cobalt flex items-center gap-2.5 text-sm">
+              <span className="font-medium text-ink">{notification.message}</span>
             </div>
           </div>
         )}
 
-        {/* Desktop Sidebar */}
-        <aside className="hidden md:flex flex-col w-68 lg:w-72 bg-[#070D19]/90 border-r border-[#C9A45C]/15 h-full z-20 shrink-0">
-          <div
-            className="px-6 py-6 flex items-center gap-3 cursor-pointer border-b border-[#C9A45C]/10"
-            onClick={() => navigateTo(AppView.DASHBOARD)}
-          >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#C9A45C] to-[#8A6A2E] flex items-center justify-center shadow-gold">
-              <BookOpen className="text-[#0A111F]" size={20} />
-            </div>
-            <div>
-              <div className="font-serif text-xl font-bold tracking-wide text-[#F6F1E7] leading-none">
-                Biblioteket
-              </div>
-              <div className="text-[10px] uppercase tracking-[0.22em] text-[#C9A45C] mt-0.5">
-                Literary Universe
-              </div>
-            </div>
-          </div>
-
-          <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
-            {navGroups.map(group => (
-              <div key={group.title} className="space-y-1">
-                <div className="px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#F6F1E7]/40 mb-1.5">
-                  {group.title}
-                </div>
-                {group.items.map(item => {
-                  const active = currentView === item.view;
-                  return (
-                    <button
-                      key={item.view}
-                      onClick={() => navigateTo(item.view)}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-all ${
-                        active
-                          ? 'bg-[#C9A45C]/18 text-[#E5CA8E] border border-[#C9A45C]/35 font-semibold'
-                          : 'text-[#F6F1E7]/65 hover:text-[#F6F1E7] hover:bg-white/5 border border-transparent'
-                      }`}
-                    >
-                      <item.icon size={17} className={active ? 'text-[#C9A45C]' : 'opacity-70'} />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </nav>
-
-          <div className="p-4 border-t border-[#C9A45C]/10 space-y-2">
-            {user && (
-              <div className="px-3 py-2 rounded-xl bg-[#0E1729] border border-[#C9A45C]/15 flex items-center justify-between text-xs">
-                <span className="text-[#F6F1E7]/80 font-medium truncate">{user.name}</span>
-                <span className="text-[#C9A45C] font-bold shrink-0">Lvl {user.level} · {user.xp} XP</span>
-              </div>
-            )}
-            <button
-              onClick={() => setIsSettingsOpen(true)}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-[#F6F1E7]/80 text-xs font-semibold transition-colors"
-            >
-              <Settings size={14} /> Settings & API Key
+        {/* Top navigation */}
+        <header className="shrink-0 bg-surface border-b border-hairline z-40" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <div className="max-w-[1440px] mx-auto h-16 px-4 md:px-8 flex items-center justify-between gap-6">
+            <button onClick={() => navigateTo(AppView.DASHBOARD)} className="flex items-center gap-2.5 shrink-0" aria-label="Biblioteket home">
+              <span className="w-7 h-7 bg-ink text-white flex items-center justify-center font-display font-bold text-sm rounded-[3px]">B</span>
+              <span className="font-display font-bold text-lg tracking-tight text-ink">Biblioteket</span>
             </button>
-          </div>
-        </aside>
 
-        {/* Mobile Top Bar */}
-        <div
-          className="md:hidden fixed top-0 inset-x-0 z-40 h-14 flex items-center justify-between px-4 bg-[#070D19]/95 backdrop-blur border-b border-[#C9A45C]/20"
-          style={{ paddingTop: 'env(safe-area-inset-top)' }}
-        >
-          <button onClick={() => setIsMobileMenuOpen(true)} className="p-2 -ml-2 text-[#F6F1E7]" aria-label="Menu">
-            <Menu size={22} />
-          </button>
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigateTo(AppView.DASHBOARD)}>
-            <BookOpen className="text-[#C9A45C]" size={19} />
-            <span className="font-serif font-bold text-lg tracking-wide text-[#F6F1E7]">Biblioteket</span>
-          </div>
-          <button onClick={() => setIsSettingsOpen(true)} className="p-2 -mr-2 text-[#F6F1E7]/80" aria-label="Settings">
-            <Settings size={20} />
-          </button>
-        </div>
-
-        {/* Mobile Drawer */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden fixed inset-0 z-[150] flex">
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsMobileMenuOpen(false)} />
-            <div
-              className="relative w-72 max-w-[82%] h-full bg-[#070D19] border-r border-[#C9A45C]/25 shadow-2xl flex flex-col animate-fadeIn"
-              style={{ paddingTop: 'env(safe-area-inset-top)' }}
-            >
-              <div className="p-5 flex items-center justify-between border-b border-[#C9A45C]/15">
-                <span className="font-serif font-bold text-xl text-[#F6F1E7]">Biblioteket</span>
-                <button onClick={() => setIsMobileMenuOpen(false)} className="text-[#F6F1E7]/70"><X size={20} /></button>
+            <nav className="hidden lg:flex items-center gap-7 h-16" aria-label="Primary">
+              {primaryNav.map(item => <NavButton key={item.view} view={item.view} label={item.label} />)}
+              <div className="relative">
+                <button
+                  onClick={() => setIsMoreOpen(o => !o)}
+                  aria-expanded={isMoreOpen}
+                  className={`flex items-center gap-1 py-5 text-sm font-medium transition-colors ${moreNav.some(i => i.view === currentView) ? 'text-ink' : 'text-graphite hover:text-ink'}`}
+                >
+                  More <ChevronDown size={14} className={`transition-transform ${isMoreOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isMoreOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setIsMoreOpen(false)} />
+                    <div className="absolute right-0 top-full mt-px z-50 w-64 bg-surface border border-hairline py-2">
+                      {moreNav.map(item => (
+                        <button
+                          key={item.view}
+                          onClick={() => { setIsMoreOpen(false); navigateTo(item.view); }}
+                          className={`w-full flex items-center gap-3 px-4 py-2 text-sm text-left transition-colors ${currentView === item.view ? 'text-cobalt font-semibold' : 'text-ink hover:bg-canvas'}`}
+                        >
+                          <item.icon size={15} className="text-graphite" /> {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
-              <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
-                {navGroups.map(group => (
-                  <div key={group.title} className="space-y-1">
-                    <div className="px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#C9A45C]/70">{group.title}</div>
-                    {group.items.map(item => (
-                      <button
-                        key={item.view}
-                        onClick={() => navigateTo(item.view)}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm ${
-                          currentView === item.view ? 'bg-[#C9A45C]/20 text-[#E5CA8E] font-semibold' : 'text-[#F6F1E7]/75'
-                        }`}
-                      >
-                        <item.icon size={17} /> <span>{item.label}</span>
-                      </button>
-                    ))}
-                  </div>
+            </nav>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {user && (
+                <button
+                  onClick={() => navigateTo(AppView.PROFILE)}
+                  className="hidden sm:flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-graphite hover:text-ink border border-hairline rounded-md"
+                >
+                  <User size={14} /> {user.name} · Lvl {user.level}
+                </button>
+              )}
+              <button onClick={() => setIsSettingsOpen(true)} className="p-2 text-graphite hover:text-ink" aria-label="Settings & API key">
+                <Settings size={19} />
+              </button>
+              <button onClick={() => setIsMobileMenuOpen(true)} className="lg:hidden p-2 -mr-2 text-ink" aria-label="Open menu">
+                <Menu size={22} />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Mobile / tablet drawer */}
+        {isMobileMenuOpen && (
+          <div className="lg:hidden fixed inset-0 z-[150] flex justify-end">
+            <div className="absolute inset-0 bg-ink/30" onClick={() => setIsMobileMenuOpen(false)} />
+            <div className="relative w-80 max-w-[86%] h-full bg-surface border-l border-hairline flex flex-col animate-fadeIn" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+              <div className="h-16 px-5 flex items-center justify-between border-b border-hairline">
+                <span className="font-display font-bold text-lg">Menu</span>
+                <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 -mr-2 text-ink" aria-label="Close menu"><X size={20} /></button>
+              </div>
+              <nav className="flex-1 overflow-y-auto">
+                {primaryNav.map(item => (
+                  <button
+                    key={item.view}
+                    onClick={() => navigateTo(item.view)}
+                    className={`w-full flex items-center justify-between px-5 py-4 border-b border-hairline font-display text-xl font-semibold text-left ${currentView === item.view ? 'text-cobalt' : 'text-ink'}`}
+                  >
+                    {item.label} <ArrowRight size={18} className="text-graphite" />
+                  </button>
+                ))}
+                <div className="px-5 pt-6 pb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-graphite">More</div>
+                {moreNav.map(item => (
+                  <button
+                    key={item.view}
+                    onClick={() => navigateTo(item.view)}
+                    className={`w-full flex items-center gap-3 px-5 py-2.5 text-sm text-left ${currentView === item.view ? 'text-cobalt font-semibold' : 'text-ink'}`}
+                  >
+                    <item.icon size={15} className="text-graphite" /> {item.label}
+                  </button>
                 ))}
               </nav>
             </div>
@@ -365,100 +369,140 @@ function App() {
         )}
 
         {/* Main Workspace */}
-        <main className="flex-1 overflow-hidden relative">
-          <div className="h-full p-4 pt-[4.5rem] md:p-6 lg:p-8">
+        <main className="flex-1 overflow-hidden relative isolate">
+          <div className={currentView === AppView.DASHBOARD ? 'h-full' : 'h-full max-w-[1440px] mx-auto p-4 md:p-6 lg:p-8'}>
             {currentView === AppView.DASHBOARD && (
-              <div className="h-full overflow-y-auto space-y-8 animate-fadeIn pb-10 max-w-6xl mx-auto">
-                {/* Editorial Hero */}
-                <section className="glass-panel rounded-3xl p-7 md:p-10 relative overflow-hidden border border-[#C9A45C]/25">
-                  <div className="absolute -right-20 -bottom-24 w-80 h-80 rounded-full bg-[#C9A45C]/10 blur-3xl pointer-events-none" />
-                  <div className="relative z-10 max-w-3xl space-y-4">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C9A45C]/15 border border-[#C9A45C]/35 text-[#E5CA8E] text-[11px] font-semibold uppercase tracking-[0.2em]">
-                      <Globe className="w-3.5 h-3.5" /> Project Biblioteket · Open Cultural Atlas
+              <div className="h-full overflow-y-auto overflow-x-hidden animate-fadeIn">
+                {/* Hero */}
+                <section className="border-b border-hairline bg-surface">
+                  <div className="max-w-[1440px] mx-auto grid lg:grid-cols-12">
+                    <div className="lg:col-span-6 xl:col-span-5 px-5 md:px-8 py-12 md:py-16 lg:py-20 flex flex-col justify-center gap-6 lg:border-r border-hairline">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cobalt">Project Biblioteket</span>
+                      <h1 className="font-display font-bold uppercase text-ink leading-[0.95] tracking-[-0.03em] text-[2.6rem] sm:text-6xl xl:text-7xl break-words">
+                        The world is full of stories.
+                      </h1>
+                      <p className="text-base md:text-lg text-graphite max-w-md leading-relaxed">
+                        Discover the books, people, places and ideas connecting humanity.
+                      </p>
+                      <form onSubmit={submitHeroSearch} className="flex w-full max-w-lg border border-ink rounded-md overflow-hidden bg-surface focus-within:border-cobalt">
+                        <label htmlFor="hero-search" className="sr-only">Search books, authors or subjects</label>
+                        <span className="pl-4 flex items-center text-graphite"><Search size={18} /></span>
+                        <input
+                          id="hero-search"
+                          value={heroQuery}
+                          onChange={(e) => setHeroQuery(e.target.value)}
+                          placeholder="Search books, authors, subjects…"
+                          className="flex-1 min-w-0 px-3 py-3.5 text-sm bg-transparent outline-none placeholder:text-graphite/70"
+                        />
+                        <button type="submit" className="px-5 bg-ink text-white text-sm font-semibold hover:bg-cobalt transition-colors">Search</button>
+                      </form>
+                      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                        <button onClick={() => navigateTo(AppView.MAP)} className="font-medium text-ink underline decoration-hairline underline-offset-4 hover:decoration-cobalt">Open the World Map</button>
+                        <button onClick={() => navigateTo(AppView.TIMELINE)} className="font-medium text-ink underline decoration-hairline underline-offset-4 hover:decoration-cobalt">Travel the Time Machine</button>
+                      </div>
                     </div>
-                    <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl font-semibold text-[#F6F1E7] leading-[1.06]">
-                      Where books become places, eras, and living conversations.
-                    </h1>
-                    <p className="text-sm md:text-base text-[#F6F1E7]/75 leading-relaxed max-w-2xl">
-                      Explore verified literary geography from Copenhagen to Istanbul and Tokyo, travel through 4,000 years of storytelling, search Open Library in real time, and converse with public-domain characters.
-                    </p>
-                    <div className="flex flex-wrap gap-3 pt-2">
-                      <button
-                        onClick={() => navigateTo(AppView.MAP)}
-                        className="px-5 py-3 rounded-xl bg-[#C9A45C] text-[#0A111F] font-bold text-sm hover:bg-[#D8B66E] transition-all flex items-center gap-2 shadow-gold"
-                      >
-                        <Map className="w-4 h-4" /> Open World Literary Atlas
-                      </button>
-                      <button
-                        onClick={() => navigateTo(AppView.DISCOVER)}
-                        className="px-5 py-3 rounded-xl bg-[#080E1A] border border-[#C9A45C]/40 text-[#E5CA8E] font-semibold text-sm hover:bg-[#C9A45C]/15 transition-all flex items-center gap-2"
-                      >
-                        <Compass className="w-4 h-4" /> Search Open Library
-                      </button>
-                      <button
-                        onClick={() => navigateTo(AppView.TIMELINE)}
-                        className="px-5 py-3 rounded-xl bg-white/5 border border-white/15 text-[#F6F1E7]/90 font-medium text-sm hover:border-[#C9A45C]/40 transition-all flex items-center gap-2"
-                      >
-                        <Clock className="w-4 h-4" /> Time Machine
-                      </button>
+                    <div className="lg:col-span-6 xl:col-span-7 border-t lg:border-t-0 border-hairline">
+                      <HomeWorldMap onOpenCity={openAtlasCity} />
                     </div>
                   </div>
                 </section>
 
-                {/* City Portals */}
-                <section className="space-y-3">
-                  <div className="flex items-center justify-between px-1">
-                    <h2 className="font-serif text-2xl font-semibold text-[#F6F1E7]">Literary City Portals</h2>
-                    <button onClick={() => navigateTo(AppView.MAP)} className="text-xs text-[#C9A45C] hover:underline flex items-center gap-1">
-                      View all {ATLAS_LOCATIONS.length} sites <ArrowRight className="w-3 h-3" />
+                {/* Editorial split: cities */}
+                <section className="max-w-[1440px] mx-auto px-5 md:px-8 py-12 md:py-16 grid lg:grid-cols-12 gap-8 lg:gap-12 border-b border-hairline">
+                  <div className="lg:col-span-4 space-y-3">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-vermilion">01 — Places</span>
+                    <h2 className="font-display text-3xl md:text-4xl font-bold leading-tight">Cities written into literature.</h2>
+                    <p className="text-graphite text-sm leading-relaxed max-w-sm">
+                      {ATLAS_LOCATIONS.length} verified sites — fictional settings, author homes, libraries and bookshops — mapped with their sources.
+                    </p>
+                    <button onClick={() => navigateTo(AppView.MAP)} className="inline-flex items-center gap-2 text-sm font-semibold text-cobalt hover:underline underline-offset-4">
+                      Explore the World Map <ArrowRight size={15} />
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {FEATURED_PORTALS.map(city => (
-                      <button
-                        key={city.name}
-                        onClick={() => openAtlasCity(city.name)}
-                        className="glass-panel rounded-2xl p-5 text-left hover:border-[#C9A45C]/60 transition-all group flex flex-col justify-between gap-2"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-serif text-2xl font-bold text-[#F6F1E7] group-hover:text-[#E5CA8E] transition-colors">
-                            {city.name}
-                          </span>
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#080E1A] text-[#C9A45C] border border-[#C9A45C]/25">
-                            {city.count} {city.count === 1 ? 'site' : 'sites'}
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#F6F1E7]/65">{city.subtitle}</p>
-                      </button>
+                  <ul className="lg:col-span-8 border-t border-hairline">
+                    {FEATURED_PORTALS.map((city, i) => (
+                      <li key={city.name}>
+                        <button onClick={() => openAtlasCity(city.name)} className="group w-full grid grid-cols-[2.5rem_1fr_auto] sm:grid-cols-[3rem_14rem_1fr_auto] items-baseline gap-3 sm:gap-4 py-4 border-b border-hairline text-left">
+                          <span className="font-display text-sm text-graphite tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+                          <span className="font-display text-2xl md:text-3xl font-semibold text-ink group-hover:text-cobalt transition-colors">{city.name}</span>
+                          <span className="hidden sm:block text-sm text-graphite truncate">{city.subtitle}</span>
+                          <span className="text-xs text-graphite whitespace-nowrap">{city.count} {city.count === 1 ? 'site' : 'sites'} →</span>
+                        </button>
+                      </li>
                     ))}
+                  </ul>
+                </section>
+
+                {/* Typographic cover strip */}
+                <section className="border-b border-hairline bg-surface">
+                  <div className="max-w-[1440px] mx-auto px-5 md:px-8 pt-12 md:pt-16 pb-4 flex flex-wrap items-end justify-between gap-4">
+                    <div className="space-y-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-vermilion">02 — Books</span>
+                      <h2 className="font-display text-3xl md:text-4xl font-bold">Start with a classic.</h2>
+                    </div>
+                    <button onClick={() => navigateTo(AppView.DISCOVER)} className="inline-flex items-center gap-2 text-sm font-semibold text-cobalt hover:underline underline-offset-4">
+                      Discover more books <ArrowRight size={15} />
+                    </button>
+                  </div>
+                  <div className="max-w-[1440px] mx-auto px-5 md:px-8 pb-12 md:pb-16">
+                    <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1">
+                      {COVER_STRIP.map(book => (
+                        <button
+                          key={book.title}
+                          onClick={() => { setDiscoverQuery(book.title); navigateTo(AppView.DISCOVER, book.title); }}
+                          className={`snap-start shrink-0 w-40 sm:w-44 aspect-[2/3] p-4 flex flex-col justify-between text-left rounded-[3px] border transition-transform hover:-translate-y-1 ${book.style}`}
+                        >
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] opacity-70">{book.year}</span>
+                          <span className="font-display font-bold uppercase leading-[0.95] text-xl break-words">{book.title}</span>
+                          <span className="text-xs font-medium opacity-80">{book.author}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </section>
 
-                {/* Core Pillars Grid */}
-                <section className="space-y-3">
-                  <h2 className="font-serif text-2xl font-semibold text-[#F6F1E7] px-1">Inside the Universe</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {[
-                      { view: AppView.LIBRARY, icon: Library, title: 'Library Network', desc: 'Denmark pilot + live OpenStreetMap bookshops & archives.' },
-                      { view: AppView.SALON, icon: Feather, title: 'Character Salon', desc: 'Speak with Raskolnikov, Holmes, Elizabeth Bennet & Hamlet.' },
-                      { view: AppView.QUIZ, icon: Trophy, title: 'Knowledge Challenges', desc: 'Reasoning quizzes with historical explanations & ranks.' },
-                      { view: AppView.CINEMA, icon: Clapperboard, title: 'Books & Cinema', desc: 'Compare novels against film & TV adaptations.' },
-                      { view: AppView.HERITAGE, icon: Heart, title: 'Human Side', desc: 'Celebrating forgotten authors, translators & small libraries.' },
-                      { view: AppView.READER, icon: BookMarked, title: 'E-Book Reader', desc: 'Open EPUB, PDF & TXT files directly in your browser.' },
-                      { view: AppView.SHELF, icon: Box, title: 'My Bookshelf', desc: 'Organize reading histories and personal collections.' },
-                      { view: AppView.COMMUNITY, icon: MessageSquare, title: 'Reader Community', desc: 'Discussions, clubs, and shared literary reflections.' },
-                    ].map(card => (
+                {/* Time Machine movement rows */}
+                <section className="max-w-[1440px] mx-auto px-5 md:px-8 py-12 md:py-16 grid lg:grid-cols-12 gap-8 lg:gap-12 border-b border-hairline">
+                  <div className="lg:col-span-4 space-y-3 lg:order-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-vermilion">03 — Eras</span>
+                    <h2 className="font-display text-3xl md:text-4xl font-bold leading-tight">Four thousand years of movements.</h2>
+                    <p className="text-graphite text-sm leading-relaxed max-w-sm">
+                      Follow storytelling from clay tablets to the global present, and jump to where each era's key works were set.
+                    </p>
+                    <button onClick={() => navigateTo(AppView.TIMELINE)} className="inline-flex items-center gap-2 text-sm font-semibold text-cobalt hover:underline underline-offset-4">
+                      Open the Time Machine <ArrowRight size={15} />
+                    </button>
+                  </div>
+                  <ol className="lg:col-span-8 lg:order-1 border-t border-hairline">
+                    {LITERARY_TIMELINE.map(era => (
+                      <li key={era.id}>
+                        <button onClick={() => navigateTo(AppView.TIMELINE)} className="group w-full grid grid-cols-1 sm:grid-cols-[11rem_1fr_auto] items-baseline gap-1 sm:gap-6 py-4 border-b border-hairline text-left">
+                          <span className="font-display text-sm text-graphite tabular-nums">{era.span}</span>
+                          <span className="font-display text-xl md:text-2xl font-semibold text-ink group-hover:text-cobalt transition-colors">{era.label}</span>
+                          <ArrowRight size={16} className="hidden sm:block text-graphite group-hover:text-cobalt" />
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+
+                {/* Everything else */}
+                <section className="max-w-[1440px] mx-auto px-5 md:px-8 py-12 md:py-16">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-vermilion">04 — Inside Biblioteket</span>
+                  <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-hairline">
+                    {[...primaryNav.filter(i => i.view !== AppView.DASHBOARD), ...moreNav].map(item => (
                       <button
-                        key={card.view}
-                        onClick={() => navigateTo(card.view)}
-                        className="glass-panel rounded-2xl p-5 text-left hover:border-[#C9A45C]/55 transition-all space-y-2 group"
+                        key={item.view}
+                        onClick={() => navigateTo(item.view)}
+                        className="group p-5 border-r border-b border-hairline text-left bg-surface hover:bg-canvas transition-colors flex flex-col gap-3 min-h-[8.5rem]"
                       >
-                        <card.icon className="w-6 h-6 text-[#C9A45C] group-hover:scale-105 transition-transform" />
-                        <h3 className="font-serif text-xl font-bold text-[#F6F1E7]">{card.title}</h3>
-                        <p className="text-xs text-[#F6F1E7]/65 leading-relaxed">{card.desc}</p>
+                        <item.icon size={18} className="text-graphite group-hover:text-cobalt" />
+                        <span className="font-display text-lg font-semibold text-ink">{item.label}</span>
+                        <span className="text-xs text-graphite leading-relaxed">{item.desc}</span>
                       </button>
                     ))}
                   </div>
+                  <p className="mt-10 text-xs text-graphite">Biblioteket · Open Library, OpenStreetMap & public-domain sources · No tracking, no account required.</p>
                 </section>
               </div>
             )}
@@ -482,6 +526,7 @@ function App() {
 
             {currentView === AppView.DISCOVER && (
               <DiscoveryEngine
+                initialQuery={discoverQuery}
                 onOpenBook={(b) => { setContextBook(b); showNotification(`Active book set to "${b}"`, 'info'); }}
                 onExploreAtlas={openAtlasCity}
               />
@@ -514,7 +559,7 @@ function App() {
             )}
 
             {currentView === AppView.READER && (
-              <React.Suspense fallback={<div className="h-full flex items-center justify-center"><Sparkles className="animate-spin text-[#C9A45C]" /></div>}>
+              <React.Suspense fallback={<div className="h-full flex items-center justify-center"><span className="text-sm text-graphite">Loading reader…</span></div>}>
                 <EbookReader
                   language={safeLanguage}
                   onBookOpened={handleBookOpened}

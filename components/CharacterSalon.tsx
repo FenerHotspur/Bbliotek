@@ -88,10 +88,10 @@ Reader says: "${userText}"`;
       {/* Left: Character Selector + Profile Dossier */}
       <div className="lg:w-96 flex flex-col gap-4 overflow-y-auto shrink-0 pr-1">
         <div className="glass-panel rounded-3xl p-5 space-y-3">
-          <div className="flex items-center gap-2 text-[#C9A45C] text-xs font-semibold uppercase tracking-[0.2em]">
+          <div className="flex items-center gap-2 text-cobalt text-xs font-semibold uppercase tracking-[0.2em]">
             <Feather className="w-3.5 h-3.5" /> Talk to Literary Characters
           </div>
-          <p className="text-xs text-[#F6F1E7]/70 leading-relaxed">
+          <p className="text-xs text-graphite leading-relaxed">
             Public-domain character conversations grounded in canonical works. Every exchange is clearly labeled as AI interpretation—never presented as original book dialogue.
           </p>
           <div className="grid grid-cols-1 gap-2">
@@ -101,12 +101,12 @@ Reader says: "${userText}"`;
                 onClick={() => selectCharacter(char)}
                 className={`p-3 rounded-2xl text-left border transition-all ${
                   selected.id === char.id
-                    ? 'bg-[#C9A45C]/20 border-[#C9A45C]'
-                    : 'bg-[#080E1A] border-[#F6F1E7]/10 hover:border-[#C9A45C]/45'
+                    ? 'bg-cobalt/20 border-cobalt'
+                    : 'bg-canvas border-hairline hover:border-cobalt'
                 }`}
               >
-                <div className="font-serif text-lg font-bold text-[#F6F1E7] leading-tight">{char.name}</div>
-                <div className="text-[11px] text-[#C9A45C]">{char.bookTitle} · {char.author}</div>
+                <div className="font-serif text-lg font-bold text-ink leading-tight">{char.name}</div>
+                <div className="text-[11px] text-cobalt">{char.bookTitle} · {char.author}</div>
               </button>
             ))}
           </div>
@@ -114,23 +114,23 @@ Reader says: "${userText}"`;
 
         <div className="glass-panel rounded-3xl p-5 space-y-3 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-bold uppercase tracking-wider text-[#E5CA8E] flex items-center gap-1.5">
+            <span className="font-bold uppercase tracking-wider text-cobalt flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5" /> Character Dossier
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-[#5EC2B7]/15 text-[#5EC2B7] border border-[#5EC2B7]/30 text-[10px]">
+            <span className="px-2 py-0.5 rounded-full bg-cobalt/15 text-cobalt border border-hairline text-[10px]">
               Public Domain
             </span>
           </div>
-          <p className="text-[#F6F1E7]/80"><strong>Role:</strong> {selected.role}</p>
-          <p className="text-[#F6F1E7]/80"><strong>Personality:</strong> {selected.personality}</p>
-          <p className="text-[#F6F1E7]/80"><strong>Motivations:</strong> {selected.motivations}</p>
-          <p className="text-[#F6F1E7]/80"><strong>Relationships:</strong> {selected.relationships}</p>
-          <div className="pt-2 border-t border-white/10">
-            <div className="font-bold text-[#C9A45C] mb-1">Canonical Facts</div>
-            <ul className="space-y-1 text-[#F6F1E7]/70">
+          <p className="text-graphite"><strong>Role:</strong> {selected.role}</p>
+          <p className="text-graphite"><strong>Personality:</strong> {selected.personality}</p>
+          <p className="text-graphite"><strong>Motivations:</strong> {selected.motivations}</p>
+          <p className="text-graphite"><strong>Relationships:</strong> {selected.relationships}</p>
+          <div className="pt-2 border-t border-hairline">
+            <div className="font-bold text-cobalt mb-1">Canonical Facts</div>
+            <ul className="space-y-1 text-graphite">
               {selected.canonicalFacts.map(f => (
                 <li key={f} className="flex items-start gap-1.5">
-                  <span className="text-[#C9A45C]">•</span>
+                  <span className="text-cobalt">•</span>
                   <span>{f}</span>
                 </li>
               ))}
@@ -141,10 +141,10 @@ Reader says: "${userText}"`;
 
       {/* Right: Conversation Salon */}
       <div className="flex-1 glass-panel rounded-3xl flex flex-col overflow-hidden min-h-[420px]">
-        <div className="p-4 md:p-5 border-b border-[#C9A45C]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 md:p-5 border-b border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-serif text-2xl font-bold text-[#F6F1E7]">{selected.name}</h3>
-            <p className="text-xs text-[#F6F1E7]/60">{selected.bookTitle} ({selected.year}) · {selected.city}</p>
+            <h3 className="font-serif text-2xl font-bold text-ink">{selected.name}</h3>
+            <p className="text-xs text-graphite">{selected.bookTitle} ({selected.year}) · {selected.city}</p>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {selected.modes.map(m => (
@@ -153,8 +153,8 @@ Reader says: "${userText}"`;
                 onClick={() => setMode(m)}
                 className={`px-3 py-1 rounded-full text-xs font-medium border transition-all ${
                   mode === m
-                    ? 'bg-[#C9A45C] text-[#0A111F] border-[#C9A45C] font-bold'
-                    : 'bg-[#080E1A] text-[#F6F1E7]/75 border-[#F6F1E7]/15 hover:border-[#C9A45C]/50'
+                    ? 'bg-cobalt text-white border-cobalt font-bold'
+                    : 'bg-canvas text-graphite border-hairline hover:border-cobalt'
                 }`}
               >
                 {m}
@@ -163,7 +163,7 @@ Reader says: "${userText}"`;
           </div>
         </div>
 
-        <div className="px-4 py-2 bg-[#C9A45C]/10 border-b border-[#C9A45C]/20 text-[11px] text-[#E5CA8E] flex items-center gap-2">
+        <div className="px-4 py-2 bg-cobalt/10 border-b border-hairline text-[11px] text-cobalt flex items-center gap-2">
           <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
           <span>
             {hasApiKey()
@@ -178,35 +178,35 @@ Reader says: "${userText}"`;
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-[#C9A45C] text-[#0A111F] font-medium'
-                    : 'bg-[#080E1A] border border-[#C9A45C]/25 text-[#F6F1E7]'
+                    ? 'bg-cobalt text-white font-medium'
+                    : 'bg-canvas border border-hairline text-ink'
                 }`}
               >
                 {m.text}
               </div>
-              <span className="text-[10px] text-[#F6F1E7]/45 mt-1 px-1">{m.sourceLabel}</span>
+              <span className="text-[10px] text-graphite mt-1 px-1">{m.sourceLabel}</span>
             </div>
           ))}
           {isTyping && (
-            <div className="flex items-center gap-2 text-xs text-[#C9A45C]">
+            <div className="flex items-center gap-2 text-xs text-cobalt">
               <Sparkles className="w-3.5 h-3.5 animate-spin" /> {selected.name} is reflecting...
             </div>
           )}
           <div ref={endRef} />
         </div>
 
-        <form onSubmit={handleSend} className="p-4 border-t border-[#C9A45C]/15 flex gap-2">
+        <form onSubmit={handleSend} className="p-4 border-t border-hairline flex gap-2">
           <input
             type="text"
             value={input}
             onChange={e => setInput(e.target.value)}
             placeholder={`Ask ${selected.name} about ${mode.toLowerCase()}...`}
-            className="flex-1 px-4 py-2.5 rounded-xl bg-[#080E1A] border border-[#C9A45C]/25 text-sm text-[#F6F1E7] placeholder:text-[#F6F1E7]/40 focus:outline-none focus:border-[#C9A45C]"
+            className="flex-1 px-4 py-2.5 rounded-xl bg-canvas border border-hairline text-sm text-ink placeholder:text-graphite/70 focus:outline-none focus:border-cobalt"
           />
           <button
             type="submit"
             disabled={isTyping || !input.trim()}
-            className="px-4 py-2.5 rounded-xl bg-[#C9A45C] text-[#0A111F] font-bold hover:bg-[#D8B66E] disabled:opacity-50 flex items-center gap-1.5 text-sm"
+            className="px-4 py-2.5 rounded-xl bg-cobalt text-white font-bold hover:bg-cobalt-hover disabled:opacity-50 flex items-center gap-1.5 text-sm"
           >
             <Send className="w-4 h-4" /> Send
           </button>

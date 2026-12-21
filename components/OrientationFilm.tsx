@@ -299,7 +299,7 @@ export const OrientationFilm: React.FC<Props> = ({ onComplete }) => {
         {/* Skip Button (Hidden but accessible) */}
         <button 
             onClick={skip}
-            className="absolute bottom-4 right-4 z-50 text-white/30 hover:text-white font-mono text-xs uppercase tracking-widest border border-white/20 hover:border-white px-4 py-2 rounded-full transition-all"
+            className="absolute bottom-4 right-4 z-50 text-white/30 hover:text-white font-mono text-xs uppercase tracking-widest border border-hairline hover:border-white px-4 py-2 rounded-full transition-all"
         >
             <div className="flex items-center gap-2">
                 Skip Reel <SkipForward className="w-3 h-3" />

@@ -55,7 +55,7 @@ const SpotifyPlayer: React.FC<Props> = ({ query, isDarkMode = false }) => {
         </div>
       </div>
       
-      <div className="mt-4 flex items-center justify-center gap-3 py-2 px-4 bg-white/40 dark:bg-black/20 rounded-full border border-white/50 dark:border-white/5">
+      <div className="mt-4 flex items-center justify-center gap-3 py-2 px-4 bg-white/40 dark:bg-black/20 rounded-full border border-white/50 dark:border-hairline">
          <span className="flex gap-1">
             <span className="w-1 h-3 bg-green-500 rounded-full animate-bounce [animation-delay:0s]"></span>
             <span className="w-1 h-4 bg-green-500 rounded-full animate-bounce [animation-delay:0.2s]"></span>

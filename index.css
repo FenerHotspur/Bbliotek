@@ -2,79 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Biblioteket 2026 identity */
 :root {
-  --bg-midnight: #0A111F;
-  --surface-midnight: #101A2D;
-  --ivory: #F6F1E7;
-  --gold: #C9A45C;
+  --canvas: #F7F7F5;
+  --surface: #FFFFFF;
+  --ink: #111110;
+  --graphite: #5B5B56;
+  --cobalt: #1E40FF;
+  --vermilion: #E03C1F;
+  --hairline: #E3E3DE;
 }
 
-body {
-  background-color: #0A111F;
-  color: #F6F1E7;
+html, body {
+  background-color: var(--canvas);
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* Custom subtle scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(201, 164, 92, 0.28);
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(201, 164, 92, 0.48);
+h1, h2, h3, .font-display {
+  font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }
 
+::selection { background: rgba(30, 64, 255, 0.16); color: var(--ink); }
+
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+
+/* Thin neutral scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D4D4CE; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #B9B9B2; }
+
+/* Flat surface panel (name kept so existing components inherit the new look) */
 .glass-panel {
-  background: rgba(16, 26, 45, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(201, 164, 92, 0.16);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
 }
 
-.gold-hairline {
-  border-color: rgba(201, 164, 92, 0.22);
-}
+.gold-hairline { border-color: var(--hairline); }
 
-.atlas-radial-bg {
-  background:
-    radial-gradient(circle at 18% 12%, rgba(201, 164, 92, 0.10) 0%, transparent 42%),
-    radial-gradient(circle at 82% 85%, rgba(56, 97, 160, 0.18) 0%, transparent 48%),
-    linear-gradient(180deg, #080E1A 0%, #0A111F 50%, #070C16 100%);
-}
+.atlas-radial-bg { background: var(--canvas); }
 
-/* Leaflet polish for dark literary atlas */
+/* Leaflet — light, flat */
 .leaflet-container {
-  background: #080E1A !important;
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+  background: #EDEDE9 !important;
+  font-family: Inter, system-ui, sans-serif !important;
 }
 .leaflet-popup-content-wrapper {
-  background: #101A2D !important;
-  color: #F6F1E7 !important;
-  border: 1px solid rgba(201, 164, 92, 0.35);
-  border-radius: 14px !important;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--hairline);
+  border-radius: 6px !important;
+  box-shadow: 0 8px 24px rgba(17, 17, 16, 0.12) !important;
 }
-.leaflet-popup-tip {
-  background: #101A2D !important;
-  border: 1px solid rgba(201, 164, 92, 0.25);
-}
+.leaflet-popup-tip { background: var(--surface) !important; border: 1px solid var(--hairline); }
+.leaflet-bar { border: 1px solid var(--hairline) !important; box-shadow: none !important; }
 .leaflet-bar a {
-  background-color: #101A2D !important;
-  color: #F6F1E7 !important;
-  border-color: rgba(201, 164, 92, 0.25) !important;
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--hairline) !important;
 }
-.leaflet-bar a:hover {
-  background-color: #182742 !important;
-  color: #E5CA8E !important;
-}
+.leaflet-bar a:hover { background-color: var(--canvas) !important; color: var(--cobalt) !important; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+/* Respect reduced-motion preferences everywhere */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

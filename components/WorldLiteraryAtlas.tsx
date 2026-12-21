@@ -17,22 +17,22 @@ interface Props {
 }
 
 const CATEGORY_META: Record<AtlasCategory, { label: string; color: string; short: string }> = {
-  setting: { label: 'Fictional Settings', color: '#C9A45C', short: 'Setting' },
-  author: { label: 'Author Places', color: '#E07A5F', short: 'Author' },
-  landmark: { label: 'Landmarks', color: '#8FA6C8', short: 'Landmark' },
-  library: { label: 'Libraries', color: '#5EC2B7', short: 'Library' },
-  bookstore: { label: 'Bookstores', color: '#D8B66E', short: 'Bookshop' },
-  archive: { label: 'Museums & Archives', color: '#9F8EC9', short: 'Archive' },
-  adaptation: { label: 'Film Locations', color: '#C96B84', short: 'Cinema' },
+  setting: { label: 'Fictional Settings', color: '#1E40FF', short: 'Setting' },
+  author: { label: 'Author Places', color: '#E03C1F', short: 'Author' },
+  landmark: { label: 'Landmarks', color: '#5B5B56', short: 'Landmark' },
+  library: { label: 'Libraries', color: '#111110', short: 'Library' },
+  bookstore: { label: 'Bookstores', color: '#7A8CFF', short: 'Bookshop' },
+  archive: { label: 'Museums & Archives', color: '#A6A69F', short: 'Archive' },
+  adaptation: { label: 'Film Locations', color: '#F08A75', short: 'Cinema' },
 };
 
 const createPinIcon = (category: AtlasCategory, isSelected: boolean) => {
   const meta = CATEGORY_META[category];
   const size = isSelected ? 24 : 16;
-  const ring = isSelected ? `box-shadow:0 0 0 6px ${meta.color}44, 0 0 22px ${meta.color};` : `box-shadow:0 2px 10px rgba(0,0,0,0.55);`;
+  const ring = isSelected ? `box-shadow:0 0 0 5px ${meta.color}33;` : `box-shadow:0 1px 3px rgba(17,17,16,0.25);`;
   return L.divIcon({
     className: 'bibliotek-pin',
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${meta.color};border:2.5px solid #0A111F;${ring}transition:all .2s ease;"></div>`,
+    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${meta.color};border:2px solid #FFFFFF;${ring}transition:all .2s ease;"></div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });
@@ -146,21 +146,21 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
       <div className="glass-panel rounded-2xl p-4 space-y-3 shrink-0">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-[#C9A45C] text-xs font-semibold uppercase tracking-[0.2em]">
+            <div className="flex items-center gap-2 text-cobalt text-xs font-semibold uppercase tracking-[0.2em]">
               <Globe className="w-3.5 h-3.5" /> Interactive Cartography
             </div>
-            <h2 className="text-2xl md:text-3xl font-serif font-semibold text-[#F6F1E7]">World Literary Atlas</h2>
+            <h2 className="text-2xl md:text-3xl font-serif font-semibold text-ink">World Literary Atlas</h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[210px] sm:w-64">
-              <Search className="w-4 h-4 text-[#C9A45C]/70 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-cobalt absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="City, author, book, library..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#080E1A] border border-[#C9A45C]/25 text-sm text-[#F6F1E7] placeholder:text-[#F6F1E7]/40 focus:outline-none focus:border-[#C9A45C]"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-canvas border border-hairline text-sm text-ink placeholder:text-graphite/70 focus:outline-none focus:border-cobalt"
               />
             </div>
 
@@ -168,8 +168,8 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
               onClick={() => setShowReadingTogether(v => !v)}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all ${
                 showReadingTogether
-                  ? 'bg-[#C9A45C]/20 border-[#C9A45C] text-[#E5CA8E]'
-                  : 'bg-[#080E1A] border-[#F6F1E7]/15 text-[#F6F1E7]/70 hover:border-[#C9A45C]/50'
+                  ? 'bg-cobalt/20 border-cobalt text-cobalt'
+                  : 'bg-canvas border-hairline text-graphite hover:border-cobalt'
               }`}
               title="Toggle anonymous city-level Reading Together pulses"
             >
@@ -185,7 +185,7 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
             <button
               key={city.name}
               onClick={() => handleCityJump(city)}
-              className="px-3 py-1 rounded-full text-xs font-medium bg-[#080E1A]/90 border border-[#F6F1E7]/10 text-[#F6F1E7]/80 hover:border-[#C9A45C] hover:text-[#E5CA8E] transition-colors whitespace-nowrap"
+              className="px-3 py-1 rounded-full text-xs font-medium bg-canvas border border-hairline text-graphite hover:border-cobalt hover:text-cobalt transition-colors whitespace-nowrap"
             >
               {city.name}
             </button>
@@ -203,8 +203,8 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
                 onClick={() => toggleCategory(cat)}
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
                   active
-                    ? 'bg-[#C9A45C]/20 border-[#C9A45C] text-[#F6F1E7]'
-                    : 'bg-transparent border-[#F6F1E7]/10 text-[#F6F1E7]/65 hover:text-[#F6F1E7] hover:border-[#F6F1E7]/30'
+                    ? 'bg-cobalt/20 border-cobalt text-ink'
+                    : 'bg-transparent border-hairline text-graphite hover:text-ink hover:border-ink/40'
                 }`}
               >
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: meta.color }} />
@@ -215,7 +215,7 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
           {activeCategories.size > 0 && (
             <button
               onClick={() => setActiveCategories(new Set())}
-              className="text-xs text-[#C9A45C] hover:underline px-2"
+              className="text-xs text-cobalt hover:underline px-2"
             >
               Clear filters ({filteredLocations.length})
             </button>
@@ -224,7 +224,7 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
       </div>
 
       {/* Main Map + Detail Drawer */}
-      <div className="flex-1 relative rounded-2xl overflow-hidden border border-[#C9A45C]/20 min-h-[420px] shadow-soft">
+      <div className="flex-1 relative rounded-2xl overflow-hidden border border-hairline min-h-[420px] shadow-soft">
         <MapContainer
           center={[46, 14]}
           zoom={3}
@@ -234,7 +234,7 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; CARTO'
-            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+            url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
           />
           <FlyController target={flyTarget} />
 
@@ -256,8 +256,8 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
                   <div className="text-[10px] uppercase tracking-wider font-bold" style={{ color: CATEGORY_META[loc.category].color }}>
                     {CATEGORY_META[loc.category].short} • {loc.city}
                   </div>
-                  <div className="font-serif text-base font-bold text-[#F6F1E7]">{loc.name}</div>
-                  <p className="text-xs text-[#F6F1E7]/75 line-clamp-3">{loc.summary}</p>
+                  <div className="font-serif text-base font-bold text-ink">{loc.name}</div>
+                  <p className="text-xs text-graphite line-clamp-3">{loc.summary}</p>
                 </div>
               </Popup>
             </Marker>
@@ -268,7 +268,7 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
               key={pulse.id}
               center={[pulse.latitude + 0.015, pulse.longitude + 0.015]}
               radius={10}
-              pathOptions={{ color: '#E5CA8E', fillColor: '#C9A45C', fillOpacity: 0.28, weight: 1.5, dashArray: '4 4' }}
+              pathOptions={{ color: '#1E40FF', fillColor: '#1E40FF', fillOpacity: 0.12, weight: 1.5, dashArray: '4 4' }}
               eventHandlers={{
                 click: () => {
                   setSelectedPulse(pulse);
@@ -278,9 +278,9 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
             >
               <Popup>
                 <div className="text-xs space-y-1">
-                  <div className="text-[#C9A45C] font-bold uppercase tracking-wider text-[10px]">Reading Together (Illustrative)</div>
+                  <div className="text-cobalt font-bold uppercase tracking-wider text-[10px]">Reading Together (Illustrative)</div>
                   <div className="font-serif text-sm font-bold">{pulse.city} — {pulse.bookTitle}</div>
-                  <div className="text-[#F6F1E7]/75">{pulse.activeReaders} reading now · {pulse.completedReaders} completed</div>
+                  <div className="text-graphite">{pulse.activeReaders} reading now · {pulse.completedReaders} completed</div>
                 </div>
               </Popup>
             </CircleMarker>
@@ -288,15 +288,15 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
         </MapContainer>
 
         {/* Bottom-left legend / privacy pill */}
-        <div className="absolute bottom-3 left-3 z-[400] glass-panel rounded-xl px-3 py-2 text-[11px] text-[#F6F1E7]/80 flex flex-wrap items-center gap-3 max-w-[92%]">
+        <div className="absolute bottom-3 left-3 z-[400] glass-panel rounded-xl px-3 py-2 text-[11px] text-graphite flex flex-wrap items-center gap-3 max-w-[92%]">
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#5EC2B7]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-cobalt" />
             <span>{filteredLocations.length} verified sites</span>
           </span>
           {showReadingTogether && (
             <button
               onClick={() => setOptInShare(v => !v)}
-              className="flex items-center gap-1.5 text-[#E5CA8E] hover:underline"
+              className="flex items-center gap-1.5 text-cobalt hover:underline"
             >
               <Sparkles className="w-3 h-3" />
               {optInShare ? 'Visibility: Opted in (city-level demo)' : 'Opt in to Reading Together'}
@@ -313,25 +313,25 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
                   <CategoryIcon category={selectedLoc.category} className="w-3.5 h-3.5" />
                   {CATEGORY_META[selectedLoc.category].label}
                 </div>
-                <h3 className="font-serif text-2xl font-bold text-[#F6F1E7] mt-1 leading-tight">{selectedLoc.name}</h3>
-                <p className="text-xs text-[#F6F1E7]/60 mt-0.5">{selectedLoc.city}, {selectedLoc.country} · {selectedLoc.era}</p>
+                <h3 className="font-serif text-2xl font-bold text-ink mt-1 leading-tight">{selectedLoc.name}</h3>
+                <p className="text-xs text-graphite mt-0.5">{selectedLoc.city}, {selectedLoc.country} · {selectedLoc.era}</p>
               </div>
-              <button onClick={() => setSelectedLoc(null)} className="p-1.5 rounded-lg hover:bg-white/10 text-[#F6F1E7]/70">
+              <button onClick={() => setSelectedLoc(null)} className="p-1.5 rounded-lg hover:bg-canvas text-graphite">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-sm text-[#F6F1E7]/85 leading-relaxed">{selectedLoc.summary}</p>
+            <p className="text-sm text-ink leading-relaxed">{selectedLoc.summary}</p>
 
             {selectedLoc.connectedBooks.length > 0 && (
               <div>
-                <div className="text-[11px] uppercase tracking-wider text-[#C9A45C] font-semibold mb-2">Connected Books</div>
+                <div className="text-[11px] uppercase tracking-wider text-cobalt font-semibold mb-2">Connected Books</div>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedLoc.connectedBooks.map(book => (
                     <button
                       key={book}
                       onClick={() => onOpenBook?.(book)}
-                      className="px-2.5 py-1 rounded-lg bg-[#080E1A] border border-[#C9A45C]/30 text-xs text-[#E5CA8E] hover:bg-[#C9A45C]/20 transition-colors"
+                      className="px-2.5 py-1 rounded-lg bg-canvas border border-hairline text-xs text-cobalt hover:bg-cobalt/20 transition-colors"
                     >
                       {book}
                     </button>
@@ -342,29 +342,29 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
 
             {selectedLoc.connectedAuthors.length > 0 && (
               <div>
-                <div className="text-[11px] uppercase tracking-wider text-[#C9A45C] font-semibold mb-1.5">Authors</div>
-                <p className="text-sm text-[#F6F1E7]/85">{selectedLoc.connectedAuthors.join(', ')}</p>
+                <div className="text-[11px] uppercase tracking-wider text-cobalt font-semibold mb-1.5">Authors</div>
+                <p className="text-sm text-ink">{selectedLoc.connectedAuthors.join(', ')}</p>
               </div>
             )}
 
             {selectedLoc.address && (
-              <div className="text-xs text-[#F6F1E7]/70 flex items-start gap-2">
-                <Navigation className="w-3.5 h-3.5 text-[#C9A45C] mt-0.5 shrink-0" />
+              <div className="text-xs text-graphite flex items-start gap-2">
+                <Navigation className="w-3.5 h-3.5 text-cobalt mt-0.5 shrink-0" />
                 <span>{selectedLoc.address}</span>
               </div>
             )}
 
             {selectedLoc.accessibility && (
-              <div className="text-xs text-[#5EC2B7]/90 bg-[#5EC2B7]/10 border border-[#5EC2B7]/25 rounded-xl p-2.5">
+              <div className="text-xs text-cobalt bg-cobalt/10 border border-hairline rounded-xl p-2.5">
                 <strong>Accessibility:</strong> {selectedLoc.accessibility}
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2 mt-auto pt-2 border-t border-[#C9A45C]/15">
+            <div className="flex flex-wrap gap-2 mt-auto pt-2 border-t border-hairline">
               <button
                 onClick={() => handleCheckIn(selectedLoc)}
                 disabled={checkedInIds.has(selectedLoc.id)}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#C9A45C] text-[#0A111F] font-bold text-xs hover:bg-[#D8B66E] transition-colors disabled:opacity-60"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-cobalt text-white font-bold text-xs hover:bg-cobalt-hover transition-colors disabled:opacity-60"
               >
                 <CheckCircle className="w-3.5 h-3.5" />
                 {checkedInIds.has(selectedLoc.id) ? 'Logged in Passport' : 'Log Literary Visit'}
@@ -374,14 +374,14 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
                   href={selectedLoc.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#C9A45C]/40 text-[#E5CA8E] text-xs font-semibold hover:bg-[#C9A45C]/15"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-hairline text-cobalt text-xs font-semibold hover:bg-cobalt/15"
                 >
                   Official Site <ExternalLink className="w-3 h-3" />
                 </a>
               )}
             </div>
 
-            <div className="text-[10px] text-[#F6F1E7]/45 flex items-center justify-between">
+            <div className="text-[10px] text-graphite flex items-center justify-between">
               <span>Source: {selectedLoc.source}</span>
               <span>Verified {selectedLoc.lastVerified}</span>
             </div>
@@ -393,32 +393,32 @@ export const WorldLiteraryAtlas: React.FC<Props> = ({
           <div className="absolute top-3 right-3 w-[calc(100%-24px)] sm:w-88 z-[500] glass-panel rounded-2xl p-5 shadow-2xl animate-slideInLeft space-y-3">
             <div className="flex items-start justify-between">
               <div>
-                <div className="text-[10px] uppercase tracking-widest text-[#C9A45C] font-bold">Reading Together · Illustrative</div>
-                <h3 className="font-serif text-xl font-bold text-[#F6F1E7] mt-1">{selectedPulse.city}, {selectedPulse.country}</h3>
+                <div className="text-[10px] uppercase tracking-widest text-cobalt font-bold">Reading Together · Illustrative</div>
+                <h3 className="font-serif text-xl font-bold text-ink mt-1">{selectedPulse.city}, {selectedPulse.country}</h3>
               </div>
-              <button onClick={() => setSelectedPulse(null)} className="p-1 rounded-lg hover:bg-white/10">
+              <button onClick={() => setSelectedPulse(null)} className="p-1 rounded-lg hover:bg-canvas">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-3 rounded-xl bg-[#080E1A] border border-[#C9A45C]/20 space-y-1">
-              <div className="text-sm font-bold text-[#E5CA8E]">{selectedPulse.bookTitle}</div>
-              <div className="text-xs text-[#F6F1E7]/65">by {selectedPulse.author}</div>
+            <div className="p-3 rounded-xl bg-canvas border border-hairline space-y-1">
+              <div className="text-sm font-bold text-cobalt">{selectedPulse.bookTitle}</div>
+              <div className="text-xs text-graphite">by {selectedPulse.author}</div>
             </div>
             <div className="grid grid-cols-2 gap-2 text-center">
-              <div className="p-2.5 rounded-xl bg-white/5">
-                <div className="text-lg font-bold text-[#5EC2B7]">{selectedPulse.activeReaders}</div>
-                <div className="text-[10px] text-[#F6F1E7]/60">Reading Now</div>
+              <div className="p-2.5 rounded-xl bg-canvas">
+                <div className="text-lg font-bold text-cobalt">{selectedPulse.activeReaders}</div>
+                <div className="text-[10px] text-graphite">Reading Now</div>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/5">
-                <div className="text-lg font-bold text-[#E5CA8E]">{selectedPulse.completedReaders}</div>
-                <div className="text-[10px] text-[#F6F1E7]/60">Completed</div>
+              <div className="p-2.5 rounded-xl bg-canvas">
+                <div className="text-lg font-bold text-cobalt">{selectedPulse.completedReaders}</div>
+                <div className="text-[10px] text-graphite">Completed</div>
               </div>
             </div>
             {selectedPulse.clubName && (
-              <p className="text-xs text-[#F6F1E7]/80"><strong>Club:</strong> {selectedPulse.clubName}</p>
+              <p className="text-xs text-graphite"><strong>Club:</strong> {selectedPulse.clubName}</p>
             )}
-            <p className="text-xs text-[#F6F1E7]/60 leading-relaxed">{selectedPulse.note}</p>
-            <p className="text-[10px] text-[#F6F1E7]/40 border-t border-white/10 pt-2">
+            <p className="text-xs text-graphite leading-relaxed">{selectedPulse.note}</p>
+            <p className="text-[10px] text-graphite border-t border-hairline pt-2">
               Privacy note: Precise real-time locations are never exposed. Live cross-user activity is shown here as an illustrative city-level preview until a shared backend is connected.
             </p>
           </div>

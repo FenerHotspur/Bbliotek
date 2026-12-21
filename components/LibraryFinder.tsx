@@ -89,8 +89,8 @@ export const LibraryFinder: React.FC<Props> = ({ onVisitLocation }) => {
       onClick={() => setActiveType(type)}
       className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border transition-all whitespace-nowrap ${
         activeType === type
-          ? 'bg-[#C9A45C] text-[#0A111F] border-[#C9A45C]'
-          : 'bg-[#080E1A] text-[#F6F1E7]/75 border-[#F6F1E7]/15 hover:border-[#C9A45C]/50'
+          ? 'bg-cobalt text-white border-cobalt'
+          : 'bg-canvas text-graphite border-hairline hover:border-cobalt'
       }`}
     >
       <Icon className="w-3.5 h-3.5" /> {label}
@@ -102,17 +102,17 @@ export const LibraryFinder: React.FC<Props> = ({ onVisitLocation }) => {
       <div className="glass-panel rounded-3xl p-6 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[#C9A45C] text-xs font-semibold uppercase tracking-[0.2em]">
+            <div className="flex items-center gap-2 text-cobalt text-xs font-semibold uppercase tracking-[0.2em]">
               <Globe className="w-3.5 h-3.5" /> Global Library Network · Denmark Pilot
             </div>
-            <h2 className="font-serif text-3xl font-semibold text-[#F6F1E7] mt-1">Libraries, Bookshops & Archives</h2>
-            <p className="text-xs text-[#F6F1E7]/65 mt-1">
+            <h2 className="font-serif text-3xl font-semibold text-ink mt-1">Libraries, Bookshops & Archives</h2>
+            <p className="text-xs text-graphite mt-1">
               Powered by live OpenStreetMap Overpass queries and verified institutional records. We never fabricate opening hours or stock availability.
             </p>
           </div>
           <button
             onClick={handleUseMyLocation}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#131F36] border border-[#C9A45C]/45 text-[#E5CA8E] text-xs font-semibold hover:bg-[#C9A45C]/20 shrink-0"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-canvas border border-hairline text-cobalt text-xs font-semibold hover:bg-cobalt/20 shrink-0"
           >
             <Navigation className="w-3.5 h-3.5" /> Near Me
           </button>
@@ -125,8 +125,8 @@ export const LibraryFinder: React.FC<Props> = ({ onVisitLocation }) => {
               onClick={() => setSelectedCity(city)}
               className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
                 selectedCity.name === city.name
-                  ? 'bg-[#C9A45C]/20 border-[#C9A45C] text-[#E5CA8E]'
-                  : 'bg-[#080E1A] border-[#F6F1E7]/10 text-[#F6F1E7]/70 hover:border-[#C9A45C]/40'
+                  ? 'bg-cobalt/20 border-cobalt text-cobalt'
+                  : 'bg-canvas border-hairline text-graphite hover:border-cobalt'
               }`}
             >
               {city.name}
@@ -141,12 +141,12 @@ export const LibraryFinder: React.FC<Props> = ({ onVisitLocation }) => {
             <TypeTab type="secondhand" icon={BookCopy} label="Secondhand / Sahaflar" />
             <TypeTab type="museum" icon={Landmark} label="Museums & Archives" />
           </div>
-          <label className="flex items-center gap-2 text-xs text-[#F6F1E7]/70">
+          <label className="flex items-center gap-2 text-xs text-graphite">
             Radius:
             <select
               value={radiusKm}
               onChange={e => setRadiusKm(Number(e.target.value))}
-              className="bg-[#080E1A] border border-[#C9A45C]/30 rounded-lg px-2 py-1 text-[#E5CA8E] text-xs"
+              className="bg-canvas border border-hairline rounded-lg px-2 py-1 text-cobalt text-xs"
             >
               <option value={2}>2 km</option>
               <option value={4}>4 km</option>
@@ -158,49 +158,49 @@ export const LibraryFinder: React.FC<Props> = ({ onVisitLocation }) => {
       </div>
 
       {loading && (
-        <div className="glass-panel rounded-2xl p-8 flex items-center justify-center gap-3 text-[#E5CA8E] text-sm">
+        <div className="glass-panel rounded-2xl p-8 flex items-center justify-center gap-3 text-cobalt text-sm">
           <Loader2 className="w-5 h-5 animate-spin" /> Querying OpenStreetMap around {selectedCity.name}...
         </div>
       )}
 
       {!loading && osmNote && (
-        <div className="p-3.5 rounded-2xl bg-[#131F36]/70 border border-[#C9A45C]/25 text-xs text-[#E5CA8E]/90">
+        <div className="p-3.5 rounded-2xl bg-canvas border border-hairline text-xs text-cobalt">
           {osmNote}
         </div>
       )}
 
       {!loading && livePlaces.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#5EC2B7] uppercase tracking-wider px-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-cobalt uppercase tracking-wider px-1">
             <ShieldCheck className="w-3.5 h-3.5" /> Live OpenStreetMap Results ({livePlaces.length})
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {livePlaces.map(place => (
-              <div key={place.id} className="glass-panel rounded-2xl p-5 space-y-2.5 hover:border-[#C9A45C]/50 transition-all">
+              <div key={place.id} className="glass-panel rounded-2xl p-5 space-y-2.5 hover:border-cobalt transition-all">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-serif text-xl font-bold text-[#F6F1E7]">{place.name}</h3>
-                    <p className="text-xs text-[#F6F1E7]/65 flex items-center gap-1 mt-0.5">
-                      <MapPin className="w-3 h-3 text-[#C9A45C]" /> {place.address}
+                    <h3 className="font-serif text-xl font-bold text-ink">{place.name}</h3>
+                    <p className="text-xs text-graphite flex items-center gap-1 mt-0.5">
+                      <MapPin className="w-3 h-3 text-cobalt" /> {place.address}
                     </p>
                   </div>
                   {typeof place.distanceKm === 'number' && (
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#080E1A] text-[#E5CA8E] border border-[#C9A45C]/25 shrink-0">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-canvas text-cobalt border border-hairline shrink-0">
                       {place.distanceKm.toFixed(1)} km
                     </span>
                   )}
                 </div>
                 {place.openingHours && (
-                  <p className="text-xs text-[#5EC2B7]/90">Hours (OSM): {place.openingHours}</p>
+                  <p className="text-xs text-cobalt">Hours (OSM): {place.openingHours}</p>
                 )}
                 {place.wheelchair && (
-                  <p className="text-[11px] text-[#F6F1E7]/60">Wheelchair access: {place.wheelchair}</p>
+                  <p className="text-[11px] text-graphite">Wheelchair access: {place.wheelchair}</p>
                 )}
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-hairline">
                   <button
                     onClick={() => handleCheckIn(place.name, place.address)}
                     disabled={checkedIn.has(place.name)}
-                    className="px-3 py-1.5 rounded-xl bg-[#C9A45C] text-[#0A111F] text-xs font-bold hover:bg-[#D8B66E] disabled:opacity-60 flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-xl bg-cobalt text-white text-xs font-bold hover:bg-cobalt-hover disabled:opacity-60 flex items-center gap-1"
                   >
                     <CheckCircle className="w-3 h-3" /> {checkedIn.has(place.name) ? 'Visited' : 'Check In'}
                   </button>
@@ -208,7 +208,7 @@ export const LibraryFinder: React.FC<Props> = ({ onVisitLocation }) => {
                     href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-xl border border-[#F6F1E7]/20 text-[#F6F1E7]/80 text-xs hover:border-[#C9A45C] flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-xl border border-hairline text-graphite text-xs hover:border-cobalt flex items-center gap-1"
                   >
                     Map <ExternalLink className="w-3 h-3" />
                   </a>
@@ -217,7 +217,7 @@ export const LibraryFinder: React.FC<Props> = ({ onVisitLocation }) => {
                       href={place.website}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-xl border border-[#C9A45C]/40 text-[#E5CA8E] text-xs hover:bg-[#C9A45C]/15 flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-xl border border-hairline text-cobalt text-xs hover:bg-cobalt/15 flex items-center gap-1"
                     >
                       Catalogue / Site <ExternalLink className="w-3 h-3" />
                     </a>
@@ -231,7 +231,7 @@ export const LibraryFinder: React.FC<Props> = ({ onVisitLocation }) => {
 
       {/* Curated Verified Fallback / Highlight Directory */}
       <div className="space-y-3">
-        <div className="text-xs font-semibold text-[#C9A45C] uppercase tracking-wider px-1">
+        <div className="text-xs font-semibold text-cobalt uppercase tracking-wider px-1">
           Verified Institutional Directory ({curatedFallback.length})
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -239,17 +239,17 @@ export const LibraryFinder: React.FC<Props> = ({ onVisitLocation }) => {
             <div key={loc.id} className="glass-panel rounded-2xl p-5 space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="font-serif text-xl font-bold text-[#F6F1E7]">{loc.name}</h3>
-                  <p className="text-xs text-[#C9A45C]">{loc.city}, {loc.country}</p>
+                  <h3 className="font-serif text-xl font-bold text-ink">{loc.name}</h3>
+                  <p className="text-xs text-cobalt">{loc.city}, {loc.country}</p>
                 </div>
-                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#5EC2B7]/15 text-[#5EC2B7] border border-[#5EC2B7]/30">Verified</span>
+                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-cobalt/15 text-cobalt border border-hairline">Verified</span>
               </div>
-              <p className="text-xs text-[#F6F1E7]/80 leading-relaxed">{loc.summary}</p>
-              {loc.accessibility && <p className="text-[11px] text-[#5EC2B7]/90">{loc.accessibility}</p>}
-              <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                <span className="text-[10px] text-[#F6F1E7]/45">Source: {loc.source}</span>
+              <p className="text-xs text-graphite leading-relaxed">{loc.summary}</p>
+              {loc.accessibility && <p className="text-[11px] text-cobalt">{loc.accessibility}</p>}
+              <div className="flex items-center justify-between pt-2 border-t border-hairline">
+                <span className="text-[10px] text-graphite">Source: {loc.source}</span>
                 {loc.website && (
-                  <a href={loc.website} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-[#E5CA8E] hover:underline flex items-center gap-1">
+                  <a href={loc.website} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-cobalt hover:underline flex items-center gap-1">
                     Official Catalogue <ExternalLink className="w-3 h-3" />
                   </a>
                 )}

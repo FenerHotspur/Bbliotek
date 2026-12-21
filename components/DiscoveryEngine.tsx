@@ -6,11 +6,12 @@ import { Compass, Search, Shuffle, Globe, Sparkles, BookOpen, ExternalLink, Load
 interface Props {
   onOpenBook?: (title: string) => void;
   onExploreAtlas?: (city?: string) => void;
+  initialQuery?: string;
 }
 
 const ALL_THEMES = ['All', 'Loneliness', 'Identity', 'Philosophy', 'Memory', 'Love', 'Time', 'Libraries', 'Morality'];
 
-export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook }) => {
+export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook, initialQuery }) => {
   const [selectedTheme, setSelectedTheme] = useState('All');
   const [onlyForgotten, setOnlyForgotten] = useState(false);
   const [surpriseBook, setSurpriseBook] = useState<DiscoveryBook | null>(null);
@@ -35,17 +36,29 @@ export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook }) => {
     setSurpriseBook(pick);
   };
 
-  const handleOpenLibrarySearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!olQuery.trim()) return;
+  const runOpenLibrarySearch = async (q: string) => {
+    if (!q.trim()) return;
     setOlLoading(true);
     setOlError(null);
     setOlSearched(true);
-    const res = await searchOpenLibrary(olQuery, 9);
+    const res = await searchOpenLibrary(q, 9);
     setOlResults(res.results);
     setOlError(res.error || null);
     setOlLoading(false);
   };
+
+  const handleOpenLibrarySearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    runOpenLibrarySearch(olQuery);
+  };
+
+  React.useEffect(() => {
+    if (initialQuery && initialQuery.trim()) {
+      setOlQuery(initialQuery);
+      runOpenLibrarySearch(initialQuery);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery]);
 
   return (
     <div className="h-full overflow-y-auto space-y-6 animate-fadeIn pb-8">
@@ -53,19 +66,19 @@ export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook }) => {
       <div className="glass-panel rounded-3xl p-6 md:p-8 space-y-4">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[#C9A45C] text-xs font-semibold uppercase tracking-[0.22em]">
+            <div className="flex items-center gap-2 text-cobalt text-xs font-semibold uppercase tracking-[0.22em]">
               <Compass className="w-4 h-4" /> Literary Discovery Engine
             </div>
-            <h2 className="font-serif text-3xl md:text-4xl font-semibold text-[#F6F1E7] mt-1">
+            <h2 className="font-serif text-3xl md:text-4xl font-semibold text-ink mt-1">
               Discover Beyond Genres
             </h2>
-            <p className="text-sm text-[#F6F1E7]/70 mt-1 max-w-xl">
+            <p className="text-sm text-graphite mt-1 max-w-xl">
               Search millions of real editions via the open-access Open Library catalog, or traverse curated works connected by loneliness, memory, philosophy, and atmosphere.
             </p>
           </div>
           <button
             onClick={pickSurprise}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#C9A45C] text-[#0A111F] font-bold text-sm hover:bg-[#D8B66E] transition-colors shrink-0"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cobalt text-white font-bold text-sm hover:bg-cobalt-hover transition-colors shrink-0"
           >
             <Shuffle className="w-4 h-4" /> Surprise Me
           </button>
@@ -73,19 +86,19 @@ export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook }) => {
 
         <form onSubmit={handleOpenLibrarySearch} className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#C9A45C]/80 absolute left-4 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-cobalt absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={olQuery}
               onChange={e => setOlQuery(e.target.value)}
               placeholder="Search any book, author, or subject on Open Library (e.g. Kierkegaard, Borges, Istanbul)..."
-              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#080E1A] border border-[#C9A45C]/30 text-sm text-[#F6F1E7] placeholder:text-[#F6F1E7]/40 focus:outline-none focus:border-[#C9A45C]"
+              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-canvas border border-hairline text-sm text-ink placeholder:text-graphite/70 focus:outline-none focus:border-cobalt"
             />
           </div>
           <button
             type="submit"
             disabled={olLoading}
-            className="px-6 py-3 rounded-2xl bg-[#131F36] border border-[#C9A45C]/45 text-[#E5CA8E] font-semibold text-sm hover:bg-[#C9A45C]/20 transition-colors flex items-center justify-center gap-2"
+            className="px-6 py-3 rounded-2xl bg-canvas border border-hairline text-cobalt font-semibold text-sm hover:bg-cobalt/20 transition-colors flex items-center justify-center gap-2"
           >
             {olLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />}
             Search Open Library
@@ -98,29 +111,29 @@ export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook }) => {
 
         {olSearched && !olLoading && olResults.length > 0 && (
           <div className="space-y-2 pt-2">
-            <div className="text-xs text-[#C9A45C] font-semibold uppercase tracking-wider">
+            <div className="text-xs text-cobalt font-semibold uppercase tracking-wider">
               Live Results · Open Library API ({olResults.length})
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {olResults.map(book => (
-                <div key={book.key} className="p-4 rounded-2xl bg-[#080E1A]/90 border border-[#F6F1E7]/10 hover:border-[#C9A45C]/50 flex gap-3 transition-all">
-                  <div className="w-14 h-20 rounded-lg bg-[#131F36] overflow-hidden shrink-0 flex items-center justify-center border border-[#C9A45C]/15">
+                <div key={book.key} className="p-4 rounded-2xl bg-canvas border border-hairline hover:border-cobalt flex gap-3 transition-all">
+                  <div className="w-14 h-20 rounded-lg bg-canvas overflow-hidden shrink-0 flex items-center justify-center border border-hairline">
                     {book.coverUrl ? (
                       <img src={book.coverUrl} alt={book.title} className="w-full h-full object-cover" loading="lazy" />
                     ) : (
-                      <BookOpen className="w-5 h-5 text-[#C9A45C]/50" />
+                      <BookOpen className="w-5 h-5 text-cobalt" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1 flex flex-col justify-between">
                     <div>
-                      <h4 className="font-serif text-base font-bold text-[#F6F1E7] leading-tight line-clamp-2">{book.title}</h4>
-                      <p className="text-xs text-[#F6F1E7]/65 truncate mt-0.5">{book.author}</p>
-                      {book.firstPublishYear && <p className="text-[11px] text-[#C9A45C] mt-0.5">{book.firstPublishYear}</p>}
+                      <h4 className="font-serif text-base font-bold text-ink leading-tight line-clamp-2">{book.title}</h4>
+                      <p className="text-xs text-graphite truncate mt-0.5">{book.author}</p>
+                      {book.firstPublishYear && <p className="text-[11px] text-cobalt mt-0.5">{book.firstPublishYear}</p>}
                     </div>
                     <div className="flex items-center gap-2 mt-2">
                       <button
                         onClick={() => onOpenBook?.(book.title)}
-                        className="text-[11px] font-semibold text-[#E5CA8E] hover:underline"
+                        className="text-[11px] font-semibold text-cobalt hover:underline"
                       >
                         Set Active
                       </button>
@@ -128,7 +141,7 @@ export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook }) => {
                         href={book.openLibraryUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[11px] text-[#F6F1E7]/55 hover:text-[#F6F1E7] flex items-center gap-0.5 ml-auto"
+                        className="text-[11px] text-graphite hover:text-ink flex items-center gap-0.5 ml-auto"
                       >
                         Catalog <ExternalLink className="w-2.5 h-2.5" />
                       </a>
@@ -141,18 +154,18 @@ export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook }) => {
         )}
 
         {surpriseBook && (
-          <div className="p-5 rounded-2xl bg-gradient-to-r from-[#C9A45C]/15 to-[#131F36] border border-[#C9A45C]/45 flex flex-col md:flex-row md:items-center justify-between gap-4 animate-popIn">
+          <div className="p-5 rounded-2xl bg-gradient-to-r from-canvas/15 to-canvas border border-hairline flex flex-col md:flex-row md:items-center justify-between gap-4 animate-popIn">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[#E5CA8E] flex items-center gap-1">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-cobalt flex items-center gap-1">
                 <Sparkles className="w-3 h-3" /> Unexpected Discovery
               </div>
-              <h3 className="font-serif text-2xl font-bold text-[#F6F1E7] mt-1">{surpriseBook.title}</h3>
-              <p className="text-xs text-[#F6F1E7]/70">{surpriseBook.author} · {surpriseBook.country} ({surpriseBook.year}) · {surpriseBook.atmosphere}</p>
-              <p className="text-sm text-[#F6F1E7]/85 mt-2 max-w-2xl">{surpriseBook.summary}</p>
+              <h3 className="font-serif text-2xl font-bold text-ink mt-1">{surpriseBook.title}</h3>
+              <p className="text-xs text-graphite">{surpriseBook.author} · {surpriseBook.country} ({surpriseBook.year}) · {surpriseBook.atmosphere}</p>
+              <p className="text-sm text-ink mt-2 max-w-2xl">{surpriseBook.summary}</p>
             </div>
             <button
               onClick={() => onOpenBook?.(surpriseBook.title)}
-              className="px-4 py-2 rounded-xl bg-[#C9A45C] text-[#0A111F] font-bold text-xs whitespace-nowrap hover:bg-[#D8B66E]"
+              className="px-4 py-2 rounded-xl bg-cobalt text-white font-bold text-xs whitespace-nowrap hover:bg-cobalt-hover"
             >
               Explore Book
             </button>
@@ -170,8 +183,8 @@ export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook }) => {
                 onClick={() => setSelectedTheme(theme)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
                   selectedTheme === theme
-                    ? 'bg-[#C9A45C]/20 border-[#C9A45C] text-[#E5CA8E]'
-                    : 'bg-[#0E1729] border-[#F6F1E7]/10 text-[#F6F1E7]/70 hover:border-[#C9A45C]/40'
+                    ? 'bg-cobalt/20 border-cobalt text-cobalt'
+                    : 'bg-canvas border-hairline text-graphite hover:border-cobalt'
                 }`}
               >
                 {theme}
@@ -182,8 +195,8 @@ export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook }) => {
             onClick={() => setOnlyForgotten(v => !v)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
               onlyForgotten
-                ? 'bg-[#5EC2B7]/20 border-[#5EC2B7] text-[#5EC2B7]'
-                : 'bg-transparent border-[#F6F1E7]/15 text-[#F6F1E7]/65 hover:text-[#F6F1E7]'
+                ? 'bg-cobalt/20 border-hairline text-cobalt'
+                : 'bg-transparent border-hairline text-graphite hover:text-ink'
             }`}
           >
             Forgotten / Rediscovered Classics
@@ -192,27 +205,27 @@ export const DiscoveryEngine: React.FC<Props> = ({ onOpenBook }) => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map(book => (
-            <div key={book.id} className="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-3 hover:border-[#C9A45C]/50 transition-all">
+            <div key={book.id} className="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-3 hover:border-cobalt transition-all">
               <div>
                 <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider font-semibold">
-                  <span className="text-[#C9A45C]">{book.country} · {book.year}</span>
+                  <span className="text-cobalt">{book.country} · {book.year}</span>
                   {book.isForgottenClassic && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#5EC2B7]/15 text-[#5EC2B7] border border-[#5EC2B7]/30">Rediscovered</span>
+                    <span className="px-2 py-0.5 rounded-full bg-cobalt/15 text-cobalt border border-hairline">Rediscovered</span>
                   )}
                 </div>
-                <h3 className="font-serif text-2xl font-bold text-[#F6F1E7] mt-1.5 leading-tight">{book.title}</h3>
-                <p className="text-xs text-[#F6F1E7]/65 mt-0.5">{book.author} · {book.atmosphere}</p>
-                <p className="text-sm text-[#F6F1E7]/80 mt-2.5 leading-relaxed">{book.summary}</p>
+                <h3 className="font-serif text-2xl font-bold text-ink mt-1.5 leading-tight">{book.title}</h3>
+                <p className="text-xs text-graphite mt-0.5">{book.author} · {book.atmosphere}</p>
+                <p className="text-sm text-graphite mt-2.5 leading-relaxed">{book.summary}</p>
               </div>
-              <div className="space-y-2.5 pt-2 border-t border-white/10">
+              <div className="space-y-2.5 pt-2 border-t border-hairline">
                 <div className="flex flex-wrap gap-1">
                   {book.themes.map(t => (
-                    <span key={t} className="px-2 py-0.5 rounded-md bg-[#080E1A] text-[10px] text-[#E5CA8E]/80">{t}</span>
+                    <span key={t} className="px-2 py-0.5 rounded-md bg-canvas text-[10px] text-cobalt">{t}</span>
                   ))}
                 </div>
                 <button
                   onClick={() => onOpenBook?.(book.title)}
-                  className="w-full py-2 rounded-xl bg-[#080E1A] border border-[#C9A45C]/30 text-[#E5CA8E] text-xs font-semibold hover:bg-[#C9A45C]/20 transition-colors"
+                  className="w-full py-2 rounded-xl bg-canvas border border-hairline text-cobalt text-xs font-semibold hover:bg-cobalt/20 transition-colors"
                 >
                   Open in Atlas / Quiz / Salon
                 </button>

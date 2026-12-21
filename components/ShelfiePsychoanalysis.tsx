@@ -90,7 +90,7 @@ const ShelfiePsychoanalysis: React.FC<Props> = ({ onComplete, language }) => {
                         return (
                             <div key={i} className={`h-12 ${colorClass} rounded-md border-l-4 border-b-2 shadow-sm flex items-center px-3 relative group`}>
                                 <span className="text-white/90 font-serif text-sm truncate w-full font-medium drop-shadow-md">{book}</span>
-                                <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                <div className="absolute inset-0 bg-canvas opacity-0 group-hover:opacity-100 transition-opacity"></div>
                             </div>
                         );
                     })}

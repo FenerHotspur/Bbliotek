@@ -23,12 +23,36 @@ export const setApiKey = (key: string) => {
 
 export const hasApiKey = () => !!getApiKey();
 
-let lastWarn = 0;
-export const getAI = () => {
-  const apiKey = getApiKey();
-  if (!apiKey && Date.now() - lastWarn > 4000) {
-    lastWarn = Date.now();
-    window.dispatchEvent(new CustomEvent(NEED_KEY_EVENT));
+/** Thrown instead of making a network call when no Gemini key is configured. */
+export class AiUnavailableError extends Error {
+  constructor() {
+    super('AI features are unavailable: no Gemini API key is configured in Settings.');
+    this.name = 'AiUnavailableError';
   }
-  return new GoogleGenAI({ apiKey: apiKey || 'missing-key' });
+}
+
+export const isAiUnavailable = (e: unknown): e is AiUnavailableError =>
+  e instanceof AiUnavailableError;
+
+// Same surface the app uses (`ai.models.generateContent`), but it rejects locally
+// without contacting Google, so every caller's existing catch/fallback path runs.
+const unavailableClient = {
+  models: {
+    generateContent: async (..._args: unknown[]): Promise<never> => {
+      throw new AiUnavailableError();
+    },
+  },
+} as unknown as GoogleGenAI;
+
+let lastWarn = 0;
+export const getAI = (): GoogleGenAI => {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    if (Date.now() - lastWarn > 4000) {
+      lastWarn = Date.now();
+      window.dispatchEvent(new CustomEvent(NEED_KEY_EVENT));
+    }
+    return unavailableClient;
+  }
+  return new GoogleGenAI({ apiKey });
 };
