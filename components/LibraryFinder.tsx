@@ -1,218 +1,262 @@
-import React, { useEffect, useState } from 'react';
-import { findNearbyPlaces } from '../services/geminiService';
-import { Library, Language, PlaceType, VisitedLocation } from '../types';
-import { translations } from '../translations';
-import { MapPin, Users, Navigation, CheckCircle, Bookmark, Landmark, Library as LibraryIcon, Star, ExternalLink, Info, BookCopy } from 'lucide-react';
-
-const MOCK_USERS = [
-  { name: "Alice W.", book: "Dune", avatar: "https://picsum.photos/50/50?random=1" },
-  { name: "James P.", book: "1984", avatar: "https://picsum.photos/50/50?random=2" },
-  { name: "Sarah L.", book: "Emma", avatar: "https://picsum.photos/50/50?random=3" },
-  { name: "David K.", book: "It", avatar: "https://picsum.photos/50/50?random=4" },
-];
+import React, { useEffect, useMemo, useState } from 'react';
+import { ATLAS_LOCATIONS } from '../data/literaryAtlasData';
+import { queryOverpassPlaces, OverpassPlace } from '../services/openLibraryService';
+import { Language, PlaceType, VisitedLocation } from '../types';
+import {
+  Library as LibraryIcon, Bookmark, BookCopy, Landmark, MapPin, Navigation,
+  ExternalLink, CheckCircle, Loader2, ShieldCheck, Globe
+} from 'lucide-react';
 
 interface Props {
-    language: Language;
-    onVisitLocation?: (location: VisitedLocation) => void;
+  language: Language;
+  onVisitLocation?: (location: VisitedLocation) => void;
 }
 
-const LibraryFinder: React.FC<Props> = ({ language, onVisitLocation }) => {
-  const [places, setPlaces] = useState<Library[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [locationError, setLocationError] = useState<string | null>(null);
-  const [selectedPlace, setSelectedPlace] = useState<number | null>(null);
+const PILOT_CITIES = [
+  { name: 'Copenhagen, Denmark', lat: 55.6761, lng: 12.5683, note: 'Pilot market · Det Kgl. Bibliotek & Hovedbibliotek' },
+  { name: 'Aarhus, Denmark', lat: 56.1537, lng: 10.2139, note: 'Dokk1 waterfront library hub' },
+  { name: 'Istanbul, Türkiye', lat: 41.0182, lng: 28.9784, note: 'Atatürk Kitaplığı & Sahaflar Çarşısı' },
+  { name: 'Konya, Türkiye', lat: 37.8707, lng: 32.5050, note: 'Mevlana Museum & Tekke Library' },
+  { name: 'London, UK', lat: 51.5299, lng: -0.1277, note: 'British Library & Marylebone bookshops' },
+  { name: 'Paris, France', lat: 48.8590, lng: 2.3420, note: 'BnF Richelieu & Shakespeare and Company' },
+  { name: 'Tokyo, Japan', lat: 35.6959, lng: 139.7576, note: 'Jinbocho Book Town' },
+];
+
+export const LibraryFinder: React.FC<Props> = ({ onVisitLocation }) => {
   const [activeType, setActiveType] = useState<PlaceType>('library');
-  const [checkedInPlaces, setCheckedInPlaces] = useState<Set<string>>(new Set());
+  const [selectedCity, setSelectedCity] = useState(PILOT_CITIES[0]);
+  const [radiusKm, setRadiusKm] = useState(4);
+  const [livePlaces, setLivePlaces] = useState<OverpassPlace[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [osmNote, setOsmNote] = useState<string | null>(null);
+  const [checkedIn, setCheckedIn] = useState<Set<string>>(new Set());
 
-  const t = translations[language]?.library || translations['en'].library;
-
-  const fetchPlaces = () => {
-    if (navigator.geolocation) {
-      setLoading(true);
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          const libs = await findNearbyPlaces(latitude, longitude, activeType, language);
-          setPlaces(libs);
-          setLoading(false);
-        },
-        (error) => {
-          console.error(error);
-          setLocationError(language === 'tr' ? "Konum erişimine izin verin." : "Please enable location access.");
-          setLoading(false);
-        }
-      );
-    } else {
-      setLocationError(language === 'tr' ? "Tarayıcı konum özelliğini desteklemiyor." : "Geolocation is not supported by this browser.");
+  const loadForCoords = async (lat: number, lng: number, type: PlaceType, radKm: number) => {
+    setLoading(true);
+    setOsmNote(null);
+    const osmType = type === 'setting' ? 'library' : type;
+    const found = await queryOverpassPlaces(lat, lng, osmType, radKm * 1000);
+    setLivePlaces(found);
+    if (found.length === 0) {
+      setOsmNote('Showing verified curated records below (OpenStreetMap Overpass returned no live matches or timed out).');
     }
+    setLoading(false);
   };
 
   useEffect(() => {
-    fetchPlaces();
-  }, [language, activeType]);
+    loadForCoords(selectedCity.lat, selectedCity.lng, activeType, radiusKm);
+  }, [selectedCity, activeType, radiusKm]);
 
-  const getRandomUsers = () => {
-    const count = Math.floor(Math.random() * 3) + 1;
-    return MOCK_USERS.slice(0, count);
+  const handleUseMyLocation = () => {
+    if (!navigator.geolocation) {
+      setOsmNote('Geolocation is not supported in this browser.');
+      return;
+    }
+    setLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setSelectedCity({ name: 'My Current Location', lat: pos.coords.latitude, lng: pos.coords.longitude, note: 'Live browser coordinates' });
+      },
+      () => {
+        setLoading(false);
+        setOsmNote('Location access was denied. Pick a city from the selector instead.');
+      }
+    );
   };
 
-  const handleCheckIn = (e: React.MouseEvent, place: Library) => {
-    e.stopPropagation();
-    if (checkedInPlaces.has(place.name)) return;
-    
-    const newVisit: VisitedLocation = {
-        id: Date.now().toString(),
-        name: place.name,
-        type: activeType,
-        date: new Date().toLocaleDateString(),
-        address: place.address
-    };
-    
-    if (onVisitLocation) onVisitLocation(newVisit);
-    
-    setCheckedInPlaces(prev => new Set(prev).add(place.name));
+  const curatedFallback = useMemo(() => {
+    const cityKey = selectedCity.name.split(',')[0].toLowerCase();
+    const mappedCat = activeType === 'museum' ? 'archive' : activeType === 'secondhand' ? 'bookstore' : activeType;
+    const inCity = ATLAS_LOCATIONS.filter(l => l.city.toLowerCase() === cityKey && (l.category === mappedCat || activeType === 'library' && l.category === 'library'));
+    if (inCity.length > 0) return inCity;
+    return ATLAS_LOCATIONS.filter(l => l.category === mappedCat).slice(0, 6);
+  }, [selectedCity, activeType]);
+
+  const handleCheckIn = (name: string, address: string) => {
+    if (checkedIn.has(name)) return;
+    setCheckedIn(prev => new Set(prev).add(name));
+    onVisitLocation?.({
+      id: `${Date.now()}`,
+      name,
+      type: activeType,
+      date: new Date().toLocaleDateString(),
+      address,
+    });
   };
 
-  const TypeButton = ({ type, icon: Icon, label }: { type: PlaceType, icon: any, label: string }) => (
+  const TypeTab = ({ type, icon: Icon, label }: { type: PlaceType; icon: any; label: string }) => (
     <button
-        onClick={() => setActiveType(type)}
-        className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-all whitespace-nowrap ${
-            activeType === type 
-            ? 'bg-indigo-600 text-white shadow-md' 
-            : 'bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-700'
-        }`}
+      onClick={() => setActiveType(type)}
+      className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border transition-all whitespace-nowrap ${
+        activeType === type
+          ? 'bg-cobalt text-white border-cobalt'
+          : 'bg-canvas text-graphite border-hairline hover:border-cobalt'
+      }`}
     >
-        <Icon className="w-4 h-4" />
-        {label}
+      <Icon className="w-3.5 h-3.5" /> {label}
     </button>
   );
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-gray-100 dark:border-slate-800 h-full overflow-hidden flex flex-col">
-      <div className="p-6 border-b border-gray-100 dark:border-slate-800">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-            <div>
-                <h2 className="text-2xl font-serif font-bold text-gray-800 dark:text-white">{t.title}</h2>
-                <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">{t.subtitle}</p>
+    <div className="h-full overflow-y-auto space-y-5 animate-fadeIn pb-8">
+      <div className="glass-panel rounded-3xl p-6 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-cobalt text-xs font-semibold uppercase tracking-[0.2em]">
+              <Globe className="w-3.5 h-3.5" /> Global Library Network · Denmark Pilot
             </div>
+            <h2 className="font-serif text-3xl font-semibold text-ink mt-1">Libraries, Bookshops & Archives</h2>
+            <p className="text-xs text-graphite mt-1">
+              Powered by live OpenStreetMap Overpass queries and verified institutional records. We never fabricate opening hours or stock availability.
+            </p>
+          </div>
+          <button
+            onClick={handleUseMyLocation}
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-canvas border border-hairline text-cobalt text-xs font-semibold hover:bg-cobalt/20 shrink-0"
+          >
+            <Navigation className="w-3.5 h-3.5" /> Near Me
+          </button>
         </div>
-        
-        <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
-            <TypeButton type="library" icon={LibraryIcon} label={t.types?.library || "Libraries"} />
-            <TypeButton type="bookstore" icon={Bookmark} label={t.types?.bookstore || "Bookstores"} />
-            <TypeButton type="secondhand" icon={BookCopy} label={({ en: 'Secondhand', tr: 'Sahaflar', da: 'Antikvariater' } as any)[language] || 'Secondhand'} />
-            <TypeButton type="museum" icon={Landmark} label={t.types?.museum || "Museums"} />
+
+        <div className="flex flex-wrap items-center gap-2">
+          {PILOT_CITIES.map(city => (
+            <button
+              key={city.name}
+              onClick={() => setSelectedCity(city)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
+                selectedCity.name === city.name
+                  ? 'bg-cobalt/20 border-cobalt text-cobalt'
+                  : 'bg-canvas border-hairline text-graphite hover:border-cobalt'
+              }`}
+            >
+              {city.name}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar">
+            <TypeTab type="library" icon={LibraryIcon} label="Libraries" />
+            <TypeTab type="bookstore" icon={Bookmark} label="Bookstores" />
+            <TypeTab type="secondhand" icon={BookCopy} label="Secondhand / Sahaflar" />
+            <TypeTab type="museum" icon={Landmark} label="Museums & Archives" />
+          </div>
+          <label className="flex items-center gap-2 text-xs text-graphite">
+            Radius:
+            <select
+              value={radiusKm}
+              onChange={e => setRadiusKm(Number(e.target.value))}
+              className="bg-canvas border border-hairline rounded-lg px-2 py-1 text-cobalt text-xs"
+            >
+              <option value={2}>2 km</option>
+              <option value={4}>4 km</option>
+              <option value={8}>8 km</option>
+              <option value={15}>15 km</option>
+            </select>
+          </label>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50/50 dark:bg-slate-950/50">
-        {loading && (
-           <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-                <div key={i} className="p-5 rounded-2xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-800 animate-pulse">
-                    <div className="flex justify-between items-start">
-                        <div className="space-y-2 flex-1">
-                            <div className="h-5 bg-gray-200 dark:bg-slate-700 rounded w-1/3"></div>
-                            <div className="h-3 bg-gray-200 dark:bg-slate-700 rounded w-1/4"></div>
-                            <div className="h-3 bg-gray-200 dark:bg-slate-700 rounded w-2/3"></div>
-                        </div>
-                         <div className="w-20 h-8 bg-gray-200 dark:bg-slate-700 rounded-lg"></div>
-                    </div>
-                </div>
-            ))}
-           </div>
-        )}
+      {loading && (
+        <div className="glass-panel rounded-2xl p-8 flex items-center justify-center gap-3 text-cobalt text-sm">
+          <Loader2 className="w-5 h-5 animate-spin" /> Querying OpenStreetMap around {selectedCity.name}...
+        </div>
+      )}
 
-        {locationError && (
-          <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl text-sm">
-            {locationError}
+      {!loading && osmNote && (
+        <div className="p-3.5 rounded-2xl bg-canvas border border-hairline text-xs text-cobalt">
+          {osmNote}
+        </div>
+      )}
+
+      {!loading && livePlaces.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-cobalt uppercase tracking-wider px-1">
+            <ShieldCheck className="w-3.5 h-3.5" /> Live OpenStreetMap Results ({livePlaces.length})
           </div>
-        )}
-
-        {!loading && places.map((place, index) => {
-          const activeUsers = getRandomUsers();
-          const isSelected = selectedPlace === index;
-          const isCheckedIn = checkedInPlaces.has(place.name);
-
-          return (
-            <div 
-              key={index}
-              onClick={() => setSelectedPlace(index)}
-              className={`group relative p-5 rounded-2xl border transition-all cursor-pointer hover:shadow-md ${isSelected ? 'border-indigo-500 bg-indigo-50/30 dark:bg-indigo-900/20' : 'border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-200 dark:hover:border-indigo-800'}`}
-            >
-              <div className="flex justify-between items-start">
-                <div className="flex-1">
-                  <h3 className="font-bold text-gray-800 dark:text-gray-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors flex items-center gap-2">
-                      {place.name}
-                      {place.mapsUri && (
-                          <a 
-                            href={place.mapsUri} 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="text-gray-400 hover:text-blue-500 transition-colors"
-                            title="View on Google Maps"
-                          >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                      )}
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-3 text-xs mt-1.5">
-                     {place.rating && (
-                         <span className="flex items-center text-amber-500 font-bold bg-amber-50 dark:bg-amber-900/20 px-1.5 py-0.5 rounded">
-                             <Star className="w-3 h-3 fill-current mr-1" />
-                             {place.rating}
-                         </span>
-                     )}
-                     <span className="flex items-center text-gray-500 dark:text-gray-400">
-                         <MapPin className="w-3 h-3 mr-1" /> {place.distance || t.distance}
-                     </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {livePlaces.map(place => (
+              <div key={place.id} className="glass-panel rounded-2xl p-5 space-y-2.5 hover:border-cobalt transition-all">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-serif text-xl font-bold text-ink">{place.name}</h3>
+                    <p className="text-xs text-graphite flex items-center gap-1 mt-0.5">
+                      <MapPin className="w-3 h-3 text-cobalt" /> {place.address}
+                    </p>
                   </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-500 mt-2">{place.address}</p>
+                  {typeof place.distanceKm === 'number' && (
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-canvas text-cobalt border border-hairline shrink-0">
+                      {place.distanceKm.toFixed(1)} km
+                    </span>
+                  )}
                 </div>
-                <button 
-                    onClick={(e) => handleCheckIn(e, place)}
-                    disabled={isCheckedIn}
-                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shrink-0 ml-3 ${
-                        isCheckedIn 
-                        ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' 
-                        : 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-gray-300 hover:bg-indigo-600 hover:text-white'
-                    }`}
-                >
-                    {isCheckedIn ? <CheckCircle className="w-3.5 h-3.5" /> : <Navigation className="w-3.5 h-3.5" />}
-                    {isCheckedIn ? t.checkedIn : t.checkIn}
-                </button>
+                {place.openingHours && (
+                  <p className="text-xs text-cobalt">Hours (OSM): {place.openingHours}</p>
+                )}
+                {place.wheelchair && (
+                  <p className="text-[11px] text-graphite">Wheelchair access: {place.wheelchair}</p>
+                )}
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-hairline">
+                  <button
+                    onClick={() => handleCheckIn(place.name, place.address)}
+                    disabled={checkedIn.has(place.name)}
+                    className="px-3 py-1.5 rounded-xl bg-cobalt text-white text-xs font-bold hover:bg-cobalt-hover disabled:opacity-60 flex items-center gap-1"
+                  >
+                    <CheckCircle className="w-3 h-3" /> {checkedIn.has(place.name) ? 'Visited' : 'Check In'}
+                  </button>
+                  <a
+                    href={`https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=17/${place.lat}/${place.lon}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-xl border border-hairline text-graphite text-xs hover:border-cobalt flex items-center gap-1"
+                  >
+                    Map <ExternalLink className="w-3 h-3" />
+                  </a>
+                  {place.website && (
+                    <a
+                      href={place.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-xl border border-hairline text-cobalt text-xs hover:bg-cobalt/15 flex items-center gap-1"
+                    >
+                      Catalogue / Site <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
               </div>
+            ))}
+          </div>
+        </div>
+      )}
 
-              <div className="mt-4 pt-4 border-t border-dashed border-gray-200 dark:border-slate-700">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-1">
-                    <Users className="w-3 h-3 text-indigo-500" />
-                    <span className="text-xs font-medium text-gray-600 dark:text-gray-400">{t.readers}</span>
-                  </div>
+      {/* Curated Verified Fallback / Highlight Directory */}
+      <div className="space-y-3">
+        <div className="text-xs font-semibold text-cobalt uppercase tracking-wider px-1">
+          Verified Institutional Directory ({curatedFallback.length})
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {curatedFallback.map(loc => (
+            <div key={loc.id} className="glass-panel rounded-2xl p-5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-serif text-xl font-bold text-ink">{loc.name}</h3>
+                  <p className="text-xs text-cobalt">{loc.city}, {loc.country}</p>
                 </div>
-                
-                <div className="flex -space-x-2 mt-2 overflow-hidden py-1">
-                  {activeUsers.map((user, idx) => (
-                    <img 
-                      key={idx}
-                      className="inline-block h-8 w-8 rounded-full ring-2 ring-white dark:ring-slate-800 object-cover" 
-                      src={user.avatar} 
-                      alt={user.name}
-                      title={`${user.name} is reading ${user.book}`}
-                    />
-                  ))}
-                </div>
+                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-cobalt/15 text-cobalt border border-hairline">Verified</span>
+              </div>
+              <p className="text-xs text-graphite leading-relaxed">{loc.summary}</p>
+              {loc.accessibility && <p className="text-[11px] text-cobalt">{loc.accessibility}</p>}
+              <div className="flex items-center justify-between pt-2 border-t border-hairline">
+                <span className="text-[10px] text-graphite">Source: {loc.source}</span>
+                {loc.website && (
+                  <a href={loc.website} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-cobalt hover:underline flex items-center gap-1">
+                    Official Catalogue <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
               </div>
             </div>
-          );
-        })}
-
-        {!loading && places.length === 0 && !locationError && (
-          <div className="text-center py-10 text-gray-400">
-            {t.noLibs}
-          </div>
-        )}
+          ))}
+        </div>
       </div>
     </div>
   );

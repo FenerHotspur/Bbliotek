@@ -141,7 +141,7 @@ const CoverJigsaw: React.FC<Props> = ({ bookTitle, onComplete, language }) => {
                    <div
                       key={index}
                       onClick={() => handlePieceClick(index)}
-                      className={`absolute cursor-pointer transition-all duration-300 border-white/20 box-border ${
+                      className={`absolute cursor-pointer transition-all duration-300 border-hairline box-border ${
                           isSelected ? 'z-10 ring-2 ring-indigo-500 scale-105 shadow-lg' : 'z-0 hover:brightness-110'
                       } ${isComplete ? 'border-none' : 'border'}`}
                       style={{

@@ -2,37 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
-      body {
-        background-color: #fafafa;
-        color: #1e293b;
-        -webkit-font-smoothing: antialiased;
-      }
-      .dark body {
-        background-color: #0f172a;
-        color: #f1f5f9;
-      }
-      /* Hide scrollbar for clean UI */
-      ::-webkit-scrollbar {
-        width: 6px;
-      }
-      ::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 3px;
-      }
-      .dark ::-webkit-scrollbar-thumb {
-        background: #334155;
-      }
-      .glass-panel {
-        background: rgba(255, 255, 255, 0.7);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-      }
-      .dark .glass-panel {
-        background: rgba(15, 23, 42, 0.7);
-      }
-    
-.no-scrollbar::-webkit-scrollbar{display:none}
-.no-scrollbar{scrollbar-width:none}
+/* Biblioteket 2026 identity */
+:root {
+  --canvas: #F7F7F5;
+  --surface: #FFFFFF;
+  --ink: #111110;
+  --graphite: #5B5B56;
+  --cobalt: #1E40FF;
+  --vermilion: #E03C1F;
+  --hairline: #E3E3DE;
+}
+
+html, body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .font-display {
+  font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+::selection { background: rgba(30, 64, 255, 0.16); color: var(--ink); }
+
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+
+/* Thin neutral scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D4D4CE; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #B9B9B2; }
+
+/* Flat surface panel (name kept so existing components inherit the new look) */
+.glass-panel {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+}
+
+.gold-hairline { border-color: var(--hairline); }
+
+.atlas-radial-bg { background: var(--canvas); }
+
+/* Leaflet — light, flat */
+.leaflet-container {
+  background: #EDEDE9 !important;
+  font-family: Inter, system-ui, sans-serif !important;
+}
+.leaflet-popup-content-wrapper {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--hairline);
+  border-radius: 6px !important;
+  box-shadow: 0 8px 24px rgba(17, 17, 16, 0.12) !important;
+}
+.leaflet-popup-tip { background: var(--surface) !important; border: 1px solid var(--hairline); }
+.leaflet-bar { border: 1px solid var(--hairline) !important; box-shadow: none !important; }
+.leaflet-bar a {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--hairline) !important;
+}
+.leaflet-bar a:hover { background-color: var(--canvas) !important; color: var(--cobalt) !important; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* Respect reduced-motion preferences everywhere */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

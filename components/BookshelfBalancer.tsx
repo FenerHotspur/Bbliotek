@@ -161,7 +161,7 @@ const BookshelfBalancer: React.FC<Props> = ({ onComplete, language }) => {
                         {books.map(book => (
                             <div
                                 key={book.id}
-                                className="absolute bottom-full border-l border-white/20"
+                                className="absolute bottom-full border-l border-hairline"
                                 style={{
                                     left: '50%',
                                     width: `${book.width}%`,
